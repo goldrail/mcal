@@ -2,7 +2,7 @@
 import { data, dayKey, addDays } from "./store.js";
 import { icon, dayName } from "./helpers.js";
 import { AIMS, showWeight } from "./plan.js";
-import { mac, streak } from "./fun.js";
+import { maizey, streak } from "./fun.js";
 
 // remembers how full each bar was, so it moves from the old spot to the new one
 const last = {};
@@ -27,7 +27,7 @@ export function timeOfDay() {
 // how far u are from ur target weight
 export function planCard() {
   const { plan, me } = data.settings;
-  if (!plan) return `<div class="card plan-line">${mac(0.6)}<div><h3>Want a plan?</h3><small>Bulk, cut or maintain. I'll work out your calories.</small></div><button class="soft" data-setup="aim">Start</button></div>`;
+  if (!plan) return `<div class="card plan-line">${maizey()}<div><h3>Want a plan?</h3><small>Bulk, cut or maintain. I'll work out your calories.</small></div><button class="soft" data-setup="aim">Start</button></div>`;
   const now = Object.values(data.weights).sort((a, b) => b.date.localeCompare(a.date))[0], lb = now?.lb ?? me.lb, w = (x) => showWeight(x, me.units);
   const moved = Math.abs(lb - me.lb) >= 5 ? `<button class="soft" data-refresh>Your weight changed. Update my calories</button>` : "";
   if (plan.aim === "keep") return `<div class="card pad plan-road"><h2>${AIMS.keep.pic} Maintaining ${w(plan.start)}</h2><p>${now ? `${dayName(now.date)}: ${w(lb)}` : ""}</p>${moved}</div>`;

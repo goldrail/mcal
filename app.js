@@ -14,7 +14,7 @@ import { finder } from "./sheets.js";
 import { drawMenu, menuMeal, MENU_CLICKS } from "./menu.js";
 import { drawWebToday } from "./web.js";
 import { bar, ring, streakPill, timeOfDay, planCard } from "./parts.js";
-import { mac, macSays, foodPic, MEAL_PICS, confetti } from "./fun.js";
+import { maizey, maizeySays, foodPic, MEAL_PICS, confetti } from "./fun.js";
 import { AIMS, showWeight, toLb } from "./plan.js";
 import { needsSetup, openSetup, SETUP_CLICKS } from "./setup.js";
 
@@ -28,7 +28,7 @@ function drawDiary() {
   const logged = new Set(Object.values(data.log).map((e) => e.date));
   const sunday = addDays(view.day, -toDate(view.day).getDay());
   const week = Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
-  const [mood, words] = macSays({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
+  const [mood, words] = maizeySays({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
 
   page.innerHTML = `<div class="hero ${timeOfDay()}">
   <div class="top"><label class="date"><h1>${dayName(view.day)}${icon("down")}</h1><input type="date" id="day-pick" value="${view.day}" aria-label="Pick a day"></label>${streakPill()}</div>
@@ -37,7 +37,7 @@ function drawDiary() {
     ${week.map((d) => `<button class="day ${d === dayKey() ? "today" : ""}" data-day="${d}" ${d === view.day ? 'aria-current="date"' : ""} aria-label="${dateText(d, { weekday: "long", month: "long", day: "numeric" })}${logged.has(d) ? ", logged" : ""}">
       <span>${dateText(d, { weekday: "narrow" })}</span><i class="${logged.has(d) ? "yes" : ""}">${logged.has(d) ? icon("check") : toDate(d).getDate()}</i></button>`).join("")}
     <button class="round" data-day="${addDays(view.day, 7)}" aria-label="Week after">${icon("next")}</button></div>
-  <div class="now"><div><p class="left"><b>${round(Math.abs(left))}</b>calories ${left < 0 ? "over" : "left"}</p><p><span id="eaten">${round(total.kcal)} cal</span> of ${round(goal.kcal)}</p></div>${mac(total.kcal / goal.kcal, mood)}</div>
+  <div class="now"><div><p class="left"><b>${round(Math.abs(left))}</b>calories ${left < 0 ? "over" : "left"}</p><p><span id="eaten">${round(total.kcal)} cal</span> of ${round(goal.kcal)}</p></div>${maizey(mood)}</div>
   ${bar("kcal", total.kcal, goal.kcal)}<p class="says">${words}</p></div>
   <button class="rings" data-swap aria-label="${view.showLeft ? "Show how much you ate" : "Show how much is left"}">${MACROS.map(([k, name]) => { const more = goal[k] - total[k];
     return `<span class="card ${k}">${ring(k, total[k], goal[k])}<b>${view.showLeft ? round(Math.abs(more)) : round(total[k])} g</b><small>${name}${view.showLeft ? (more < 0 ? " over" : " left") : ` of ${round(goal[k])}`}</small></span>`; }).join("")}</button>
@@ -115,7 +115,7 @@ function drawGoals() {
   <div class="cols"><section>
     <h2>Your plan</h2>
     ${plan ? `<div class="card plan-line"><span class="pic">${AIMS[plan.aim].pic}</span><div><h3>${AIMS[plan.aim].name}</h3><small>${plan.aim === "keep" ? `Staying around ${showWeight(plan.start, me.units)}` : `${showWeight(plan.start, me.units)} to ${showWeight(plan.target, me.units)}`}</small></div><button class="soft" data-setup="aim">Change</button></div>`
-      : `<div class="card plan-line">${mac(0.6)}<div><h3>Want a plan?</h3><small>Tell me about you and I'll work out your calories and macros.</small></div><button class="soft" data-setup="aim">Start</button></div>`}
+      : `<div class="card plan-line">${maizey()}<div><h3>Want a plan?</h3><small>Tell me about you and I'll work out your calories and macros.</small></div><button class="soft" data-setup="aim">Start</button></div>`}
     <h2>Daily goals</h2>
     <form id="goal-form" class="card lines">${NUTRIENTS.slice(0, 4).map(([k, name, u]) => line(name, num("goal-" + k, goal[k]), u || "cal")).join("")}
       <div class="end"><button class="main">Save goals</button></div></form>

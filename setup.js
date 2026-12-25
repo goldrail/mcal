@@ -6,7 +6,7 @@ import * as store from "./store.js";
 import { data, dayKey } from "./store.js";
 import { $, sheet, icon, esc, round, save, toast, openSheet, closeSheet, dateText } from "./helpers.js";
 import { AIMS, MOVES, PACES, LOWEST, makePlan, allowed, lowestTarget, targetProblem, showWeight, toLb, fromLb } from "./plan.js";
-import { mac, confetti } from "./fun.js";
+import { maizey, confetti } from "./fun.js";
 
 let a = {}, at = "hi", closed = false;
 const order = () => ["hi", "aim", "you", "size", "move", ...(a.aim === "keep" ? [] : ["target"]), "plan"];
@@ -26,7 +26,7 @@ const box = (id, value, unit, label) => `<label class="numbox"><input id="${id}"
 const switcher = (key, list, now) => `<div class="seg wide" role="group">${list.map(([v, name]) => `<button data-pick="${key}" data-value="${v}" data-stay aria-pressed="${v === now}">${name}</button>`).join("")}</div>`;
 
 const STEPS = {
-  hi: () => ({ big: true, title: "Hey, I'm Mac!", sub: "Answer a few quick questions and I'll work out how much to eat for what you want. It takes about a minute.",
+  hi: () => ({ big: true, title: "Hey, I'm Maizey!", sub: "Answer a few quick questions and I'll work out how much to eat for what you want. It takes about a minute.",
     html: "", next: "Let's go", skip: true }),
 
   aim: () => ({ title: "What are you going for?", html: Object.entries(AIMS).map(([k, x]) => choice("aim", k, x.pic, x.name, x.about, a.aim === k)).join("") }),
@@ -52,7 +52,7 @@ const STEPS = {
     const part = (k, name, each) => `<div class="${k}"><b>${g[k]} g</b><span>${name}</span><small>${Math.round((g[k] * each) / g.kcal * 100)}%</small></div>`;
     const why = p.aim === "keep" ? `That's about what your body uses in a day.` : `Your body uses about ${round(p.burn)} a day, so this is ${round(Math.abs(g.kcal - p.burn))} ${g.kcal >= p.burn ? "more" : "less"}.`;
     const slow = p.stuck ? `<p class="card text">I never go below ${round(LOWEST)} calories, so this will be slower than you picked${p.weeks ? "" : ", and your weight may not change much"}. Moving more helps, and a dietitian can help you plan the rest.</p>` : "";
-    return { title: "Here's your plan", party: true, html: `<div class="plan-card"><div>${mac(1, "yum")}</div><p><b>${round(g.kcal)}</b>calories a day</p></div>
+    return { title: "Here's your plan", party: true, html: `<div class="plan-card"><div>${maizey("yum")}</div><p><b>${round(g.kcal)}</b>calories a day</p></div>
       <div class="plan-macros">${part("protein", "Protein", 4)}${part("carbs", "Carbs", 4)}${part("fat", "Fat", 9)}</div>
       ${p.weeks ? `<p class="road"><b>${showWeight(a.lb, a.units)}</b><i></i><b>${showWeight(p.target, a.units)}</b></p><p class="when">You'd get there around <b>${arrive(p.weeks)}</b>, going ${rate(p.rate)} a week.</p>` : ""}${slow}
       <p class="note">${why} It's an estimate, so check your weight after 2 or 3 weeks and adjust. If you're pregnant, have a health condition, or have had a hard time with eating, talk to a doctor or dietitian before following it.</p>`, next: "Start tracking" };
@@ -73,7 +73,7 @@ function show() {
   const s = STEPS[at](), steps = order(), n = steps.indexOf(at);
   openSheet(`<div class="bar setup-bar" tabindex="-1">${n ? `<button class="round" data-setupback aria-label="Back">${icon("back")}</button>` : "<i></i>"}
       <div class="dots" role="img" aria-label="Step ${n + 1} of ${steps.length}">${steps.map((_, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div><i></i></div>
-    <form id="setup" class="${s.big ? "hello" : ""}" novalidate>${s.big ? mac(1, "yum") : ""}<h1>${s.title}</h1>${s.sub ? `<p class="sub">${s.sub}</p>` : ""}<div class="answers">${s.html}</div>
+    <form id="setup" class="${s.big ? "hello" : ""}" novalidate>${s.big ? maizey("yum") : ""}<h1>${s.title}</h1>${s.sub ? `<p class="sub">${s.sub}</p>` : ""}<div class="answers">${s.html}</div>
     <div class="foot"><p id="setup-no" role="alert"></p>${s.next ? `<button class="main">${s.next}</button>` : ""}${s.skip ? '<button type="button" class="link" data-setupskip>Skip for now</button>' : ""}</div></form>`, "setup");
   $("setup").onsubmit = (e) => { e.preventDefault(); next(); };
   sheet.querySelectorAll("#setup button:not(.main)").forEach((b) => { b.type = "button"; });

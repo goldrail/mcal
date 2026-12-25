@@ -1,30 +1,33 @@
-// fun.js = the stuff that makes it less boring: Mac the bowl, food pictures and confetti
+// fun.js = the stuff that makes it less boring: Maizey the wolverine, food pictures and confetti
 
-// ---------- mac ----------
-// hes a bowl of mac and cheese. full = how much of ur goal u ate, from 0 to 1
-export function mac(full = 0.5, mood = "happy") {
-  const up = 26 - Math.min(Math.max(full, 0), 1) * 26;     // how far down the noodles are hiding
-  const noodle = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-9 5a9 9 0 0 1 18 0" stroke="#e08a00" stroke-width="9"/><path d="M-9 5a9 9 0 0 1 18 0" stroke="#ffc72c" stroke-width="6"/></g>`;
-  const eyes = { sleepy: '<path d="M42 78q5 4 10 0M68 78q5 4 10 0"/>', full: '<path d="M42 79q5-6 10 0M68 79q5-6 10 0"/>' }[mood]
-    || '<g class="eyes" fill="#fff" stroke="none"><circle cx="47" cy="77" r="4.6"/><circle cx="73" cy="77" r="4.6"/></g>';
-  const mouth = { sleepy: '<circle cx="60" cy="87" r="2.4"/>', yum: '<path d="M51 84h18a9 9 0 0 1-18 0z" fill="#ff7a6b"/>', full: '<path d="M53 85q7 7 14 0"/>' }[mood] || '<path d="M52 84q8 9 16 0"/>';
-  return `<svg class="mac ${mood}" viewBox="0 0 120 120" aria-hidden="true">
-    <ellipse cx="60" cy="113" rx="34" ry="4" fill="#14365f" opacity=".16" stroke="none"/>
-    <g class="body">${mood === "sleepy" ? "" : '<path class="steam" d="M46 20q-5-6 0-11M61 15q-5-6 0-11M76 20q-5-6 0-11" stroke="#fff" stroke-width="3.5"/>'}
-    <clipPath id="over"><path d="M0 0h120v61H0z"/></clipPath><g clip-path="url(#over)"><g transform="translate(0 ${up})">
-      <ellipse cx="60" cy="58" rx="43" ry="17" fill="#ffb300" stroke="none"/>${noodle(33, 47, -20)}${noodle(87, 47, 24)}${noodle(47, 39, 12)}${noodle(73, 38, -14)}${noodle(60, 48, 4)}${noodle(60, 31, -6)}</g></g>
-    <path d="M12 58h96c0 27-17 50-48 50S12 85 12 58z" fill="#1f5fbf" stroke="none"/><path d="M20 72c5 21 19 31 40 32" stroke="#4b8bea" stroke-width="4" opacity=".7"/>
-    <rect x="8" y="54" width="104" height="10" rx="5" fill="#14365f" stroke="none"/>
-    <g fill="#ff8fa3" stroke="none" opacity=".85"><circle cx="37" cy="86" r="4.5"/><circle cx="83" cy="86" r="4.5"/></g>
-    <g stroke="#fff" stroke-width="3.2">${eyes}${mouth}</g></g></svg>`;
+// ---------- maizey ----------
+// shes a wolverine. mood can be happy, sleepy (nothing logged), yum (eating) or full
+export function maizey(mood = "happy") {
+  const fur = "#5a3d2e", dark = "#3b271e", tan = "#d9a86c", cream = "#f3d7ae";
+  const eyes = { sleepy: '<path stroke="#f3d7ae" d="M39 52q6 5 12 0M69 52q6 5 12 0"/>', full: '<path stroke="#f3d7ae" d="M39 53q6-8 12 0M69 53q6-8 12 0"/>' }[mood]
+    || '<g class="eyes" stroke="none"><circle cx="45" cy="51" r="7" fill="#fff"/><circle cx="75" cy="51" r="7" fill="#fff"/><circle cx="46" cy="52" r="4.3" fill="#1d1410"/><circle cx="74" cy="52" r="4.3" fill="#1d1410"/><circle cx="47.6" cy="50.2" r="1.5" fill="#fff"/><circle cx="75.6" cy="50.2" r="1.5" fill="#fff"/></g>';
+  const fangs = '<path d="M53 71.5l2 4 2-3.6M63 71.9l2 3.6 2-4" fill="#fff" stroke="none"/>';
+  const mouth = { sleepy: '<ellipse cx="60" cy="73" rx="3" ry="3.6" fill="#1d1410" stroke="none"/>', yum: `<path d="M49 70q11 4 22 0q-1 13-11 13T49 70z" fill="#8f2b2b"/><path d="M54 79q6-5 12 0q-2 4-6 4t-6-4z" fill="#ff8a80" stroke="none"/>${fangs}` }[mood] || `<path d="M49 69q5 6 11 1q6 5 11-1"/>${fangs}`;
+  const arms = mood === "yum" ? '<path d="M35 96Q20 92 17 78M85 96q15-4 18-18"/>' : '<path d="M36 96q-6 8 6 12M84 96q6 8-6 12"/>';
+  return `<svg class="maizey ${mood}" viewBox="0 0 120 120" aria-hidden="true">
+    <ellipse cx="60" cy="115" rx="36" ry="4" fill="#14365f" opacity=".18" stroke="none"/>
+    <g class="body"><path class="tail" d="M84 104q26 4 24-20" stroke="${dark}" stroke-width="13"/>
+    <path d="M32 114c-3-24 8-36 28-36s31 12 28 36z" fill="#14365f" stroke="none"/><path d="M33.5 101q26.5 7 53 0" stroke="#ffc72c" stroke-width="7" stroke-linecap="butt"/>
+    <g stroke="#14365f" stroke-width="12">${arms}</g>${mood === "yum" ? `<g fill="${dark}" stroke="none"><circle cx="16.5" cy="75" r="7"/><circle cx="103.5" cy="75" r="7"/></g>` : `<g fill="${dark}" stroke="none"><circle cx="45" cy="108" r="6.5"/><circle cx="75" cy="108" r="6.5"/></g>`}
+    <g stroke="none"><circle cx="29" cy="25" r="12" fill="${dark}"/><circle cx="91" cy="25" r="12" fill="${dark}"/><circle cx="30" cy="26" r="6" fill="${tan}"/><circle cx="90" cy="26" r="6" fill="${tan}"/>
+      <path d="M60 13c25 0 41 14 41 35 0 8 5 11 3 16-5 1-6 5-10 9-8 9-20 14-34 14s-26-5-34-14c-4-4-5-8-10-9-2-5 3-8 3-16 0-21 16-35 41-35z" fill="${fur}"/>
+      <path d="M24 38c8-13 20-14 29-7-9 3-18 10-20 22-1 9 2 16 7 22-9-3-17-11-18-20-1-6 0-12 2-17zM96 38c-8-13-20-14-29-7 9 3 18 10 20 22 1 9-2 16-7 22 9-3 17-11 18-20 1-6 0-12-2-17z" fill="${tan}"/>
+      <ellipse cx="60" cy="69" rx="18" ry="14.5" fill="${cream}"/><path d="M52 58h16q3 0 1.5 3-3 6-9.5 6t-9.5-6Q49 58 52 58z" fill="#1d1410"/>
+      <g fill="#ff8f7a" opacity=".55"><circle cx="35" cy="65" r="5"/><circle cx="85" cy="65" r="5"/></g></g>
+    <g stroke="#1d1410" stroke-width="2.8">${eyes}${mouth}</g></g></svg>`;
 }
 
-// what mac says. hes never mad at u for eating
-export function macSays({ kcal, goal, proteinLeft, isToday }) {
-  if (!kcal) return ["sleepy", isToday ? "I'm empty! What'd you eat?" : "Nothing logged this day."];
+// what maizey says. shes never mad at u for eating
+export function maizeySays({ kcal, goal, proteinLeft, isToday }) {
+  if (!kcal) return ["sleepy", isToday ? "*yawn* What'd you eat today?" : "Nothing logged this day."];
   const part = kcal / goal;
-  if (part > 1.1) return ["full", "Stuffed! One big day is no big deal."];
-  if (part >= 0.9) return ["full", proteinLeft > 10 ? `Nearly full. ${proteinLeft} g of protein would top it off.` : "Right around your goal. Nice."];
+  if (part > 1.1) return ["full", "I'm stuffed! One big day is no big deal."];
+  if (part >= 0.9) return ["full", proteinLeft > 10 ? `Almost there. ${proteinLeft} g of protein would top it off.` : "Right around your goal. Nice."];
   if (proteinLeft <= 0) return ["yum", "You hit your protein!"];
   return ["yum", part < 0.35 ? "Good start. Keep it coming." : `${proteinLeft} g of protein to go.`];
 }
