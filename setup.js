@@ -140,7 +140,7 @@ async function savePlan(p) {
 async function finish() {
   if (!(await savePlan(makePlan(a, a)))) return;
   closeSheet();
-  toast("Your plan is set. You can change it in More.");
+  toast("Your plan is set. You can change it in your account.");
 }
 
 // same goal, new weight

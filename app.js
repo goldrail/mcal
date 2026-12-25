@@ -1,7 +1,7 @@
-// app.js = the pages u see: today, dining, progress and more
+// app.js = the pages u see: today, dining and progress
 //
 // how it works: theres one draw function for each page. when something changes we just
-// draw that page again. the pop ups are in sheets.js, the dining menus are in menu.js, and the
+// draw that page again. the pop ups are in sheets.js, ur account and settings are in account.js, the dining menus are in menu.js, and the
 // website's version of the today page is in web.js
 import * as store from "./store.js";
 import { data, dayKey, addDays } from "./store.js";
@@ -15,8 +15,9 @@ import { drawMenu, menuMeal, MENU_CLICKS } from "./menu.js";
 import { drawWebToday } from "./web.js";
 import { bar, ring, streakPill, timeOfDay, planCard } from "./parts.js";
 import { chomp, chompSays, foodPic, MEAL_PICS, confetti } from "./fun.js";
-import { AIMS, showWeight, toLb } from "./plan.js";
-import { accountCard, PRIVACY, LOGIN_CLICKS } from "./login.js";
+import { showWeight, toLb } from "./plan.js";
+import { LOGIN_CLICKS } from "./login.js";
+import { useLook, drawFace, refreshAccount, ACCOUNT_CLICKS } from "./account.js";
 import { needsSetup, openSetup, SETUP_CLICKS } from "./setup.js";
 
 // ---------- today ----------
@@ -27,8 +28,8 @@ function drawDiary() {
   if (isWeb()) return drawWebToday(goDay);
   const list = entriesOn(view.day), total = addUp(list), goal = goals(), left = goal.kcal - total.kcal;
   const logged = new Set(Object.values(data.log).map((e) => e.date));
-  const sunday = addDays(view.day, -toDate(view.day).getDay());
-  const week = Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
+  const first = addDays(view.day, -((toDate(view.day).getDay() + (data.settings.monday ? 6 : 0)) % 7));
+  const week = Array.from({ length: 7 }, (_, i) => addDays(first, i));
   const [mood, words] = chompSays({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
 
   page.innerHTML = `<div class="hero ${timeOfDay()}">
@@ -106,45 +107,6 @@ function drawProgress() {
   chart.onpointerover = read; chart.onfocusin = read; chart.onclick = read;
 }
 
-// ---------- goals ----------
-
-function drawGoals() {
-  const goal = goals(), { plan, me } = data.settings;
-  const line = (label, box, unit = "") => `<label class="line"><span>${label}</span><span class="fill">${box}${unit ? `<i>${unit}</i>` : ""}</span></label>`;
-  const num = (id, value) => `<input id="${id}" inputmode="decimal" value="${esc(value)}" autocomplete="off" required>`;
-  page.innerHTML = `<div class="top"><h1>More</h1></div>
-  <div class="cols"><section>
-    ${accountCard()}<h2>Your plan</h2>
-    ${plan ? `<div class="card plan-line"><span class="pic">${AIMS[plan.aim].pic}</span><div><h3>${AIMS[plan.aim].name}</h3><small>${plan.aim === "keep" ? `Staying around ${showWeight(plan.start, me.units)}` : `${showWeight(plan.start, me.units)} to ${showWeight(plan.target, me.units)}`}</small></div><button class="soft" data-setup="aim">Change</button></div>`
-      : `<div class="card plan-line">${chomp()}<div><h3>Want a plan?</h3><small>Tell me about you and I'll work out your calories and macros.</small></div><button class="soft" data-setup="aim">Start</button></div>`}
-    <h2>Daily goals</h2>
-    <form id="goal-form" class="card lines">${NUTRIENTS.slice(0, 4).map(([k, name, u]) => line(name, num("goal-" + k, goal[k]), u || "cal")).join("")}
-      <div class="end"><button class="main">Save goals</button></div></form>
-    <p class="note">${data.settings.goals ? "Type your own numbers here if you'd rather not use the plan's." : "These are the standard amounts from US nutrition labels until you set up a plan or type your own."}</p>
-  </section><section>
-    <h2>About</h2>
-    <div class="card text">
-      <p>${store.place === "account" ? "Your diary is saved to your Claude account, so it matches on every device you sign in on. Only you can see it." : store.place === "google" ? PRIVACY.replace("Logging in saves your diary online", "Your diary is saved online") : "Your diary is saved on this device only."}</p>
-      <p>UMich dishes come from MyNutrition. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
-      <p>If counting starts to feel stressful, take a break from it. University Health and Counseling at UMich has dietitians and counselors who can help.</p>
-      <p>mcal is a student project and isn't run by the University of Michigan.</p>
-      <p>Plans use the Mifflin-St Jeor formula, <a href="https://pubmed.ncbi.nlm.nih.gov/31247944/">this review</a> for bulking and protein, and <a href="https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss">Harvard Health's advice</a> on losing weight. They're estimates, not medical advice.</p>
-      ${store.place === "device" && !window.claude ? '<div class="row"><button class="soft" data-backup>Download a backup</button><label class="soft">Load a backup<input type="file" id="restore" accept=".json" hidden></label></div>' : ""}
-    </div></section></div>`;
-
-  $("goal-form").onsubmit = async (e) => {
-    e.preventDefault();
-    const set = Object.fromEntries(["kcal", "protein", "carbs", "fat"].map((k) => [k, Math.round(Number($("goal-" + k).value.replace(/,/g, "")))]));
-    if (!(set.kcal >= 800 && set.kcal <= 10000) || ![set.protein, set.carbs, set.fat].every((n) => n >= 1 && n <= 2000)) {
-      toast("Calories should be 800 to 10,000, and the others 1 to 2,000 grams"); return;
-    }
-    if (await save(() => store.saveSettings({ ...data.settings, goals: set }))) toast("Goals saved");
-  };
-  if ($("restore")) $("restore").onchange = async (e) => {
-    try { store.restore(await e.target.files[0].text()); toast("Backup loaded"); } catch { toast("That file isn't a mcal backup"); }
-  };
-}
-
 // ---------- clicks ----------
 // one listener for everything. buttons have a data-something that says what they do
 
@@ -169,6 +131,7 @@ const CLICKS = {
   ...MENU_CLICKS,
   ...SETUP_CLICKS,
   ...LOGIN_CLICKS,
+  ...ACCOUNT_CLICKS,
   source(d) { finder.source = d.source; finder.group = ""; sheets.drawHits(); },
   group: (d) => sheets.openGroup(d.group),
   make: () => sheets.openMaker(),
@@ -213,7 +176,7 @@ document.addEventListener("keydown", (e) => {
 
 // ---------- start ----------
 
-const PAGES = { diary: drawDiary, dining: drawMenu, progress: drawProgress, goals: drawGoals };
+const PAGES = { diary: drawDiary, dining: drawMenu, progress: drawProgress };
 const pageName = () => (PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "diary");
 
 function draw() {
@@ -222,6 +185,9 @@ function draw() {
     if (a.hash === "#" + pageName()) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   document.body.dataset.page = pageName();
+  document.body.classList.toggle("no-chomp", !!data.settings.hideChomp);
+  drawFace();
+  refreshAccount();
   PAGES[pageName()]();
   if (needsSetup() && !sheet.open) openSetup();
   cheer();
@@ -239,8 +205,6 @@ onResize(draw);
 // when the data changes (like ur phone added something), draw again. but not if ur
 // in the middle of typing in a box, cuz that would erase it
 function dataChanged() {
-  if (page.contains(document.activeElement) && document.activeElement.matches("input:not([type=date])")
-    && pageName() === "goals") return;
   if (document.activeElement?.id === "menu-find") return;
   const keep = $("weight")?.value;
   draw();
@@ -258,6 +222,7 @@ function begin(saved = {}) {
 }
 
 addEventListener("hashchange", () => { if (sheet.open) closeSheet(); draw(); scrollTo(0, 0); });
+useLook();
 // if u leave the app open overnight, go to the new day when u come back
 let lastToday = dayKey();
 document.addEventListener("visibilitychange", () => {

@@ -33,6 +33,7 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `plan.js` | The math that turns your answers into calories and macros. All the numbers are at the top |
 | `fun.js` | Chomp the wolverine, the food pictures and the confetti |
 | `parts.js` | The rings, bars and plan card that the phone and website both use |
+| `account.js` | The panel that slides in from the side: your account, light and dark mode, goals and settings |
 | `menu.js` | The dining hall menus, with the filters and sorting |
 | `sheets.js` | The pop-ups: searching, picking how much you ate, making a food |
 | `helpers.js` | Small tools the other files share, plus the icons |
@@ -54,7 +55,7 @@ Start with `app.js`, then `sheets.js`. Each page is one function, like `drawDiar
 
 `plan.js` works out what your body burns with the Mifflin-St Jeor formula and how active you are. A bulk adds enough to gain 0.25% or 0.5% of your weight a week. A cut takes off enough to lose about half a pound or 1 pound a week. It never goes under 1,500 calories, won't set a target below a healthy weight for your height, and only lets people under 18 maintain.
 
-To see the first-time questions again, go to More and press Change.
+To see the first-time questions again, open your account and press Your plan.
 
 ## How Google login works
 
