@@ -31,7 +31,7 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `web.js` | The Today page on a computer, which looks different from the phone one |
 | `setup.js` | The questions you get the first time you open it |
 | `plan.js` | The math that turns your answers into calories and macros. All the numbers are at the top |
-| `fun.js` | Maizey the wolverine, the food pictures and the confetti |
+| `fun.js` | Chomp the wolverine, the food pictures and the confetti |
 | `parts.js` | The rings, bars and plan card that the phone and website both use |
 | `menu.js` | The dining hall menus, with the filters and sorting |
 | `sheets.js` | The pop-ups: searching, picking how much you ate, making a food |

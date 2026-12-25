@@ -1,30 +1,33 @@
-// fun.js = the stuff that makes it less boring: Maizey the wolverine, food pictures and confetti
+// fun.js = the stuff that makes it less boring: Chomp the wolverine, food pictures and confetti
 
-// ---------- maizey ----------
-// shes a wolverine. mood can be happy, sleepy (nothing logged), yum (eating) or full
-export function maizey(mood = "happy") {
-  const fur = "#5a3d2e", dark = "#3b271e", tan = "#d9a86c", cream = "#f3d7ae";
-  const eyes = { sleepy: '<path stroke="#f3d7ae" d="M39 52q6 5 12 0M69 52q6 5 12 0"/>', full: '<path stroke="#f3d7ae" d="M39 53q6-8 12 0M69 53q6-8 12 0"/>' }[mood]
-    || '<g class="eyes" stroke="none"><circle cx="45" cy="51" r="7" fill="#fff"/><circle cx="75" cy="51" r="7" fill="#fff"/><circle cx="46" cy="52" r="4.3" fill="#1d1410"/><circle cx="74" cy="52" r="4.3" fill="#1d1410"/><circle cx="47.6" cy="50.2" r="1.5" fill="#fff"/><circle cx="75.6" cy="50.2" r="1.5" fill="#fff"/></g>';
-  const fangs = '<path d="M53 71.5l2 4 2-3.6M63 71.9l2 3.6 2-4" fill="#fff" stroke="none"/>';
-  const mouth = { sleepy: '<ellipse cx="60" cy="73" rx="3" ry="3.6" fill="#1d1410" stroke="none"/>', yum: `<path d="M49 70q11 4 22 0q-1 13-11 13T49 70z" fill="#8f2b2b"/><path d="M54 79q6-5 12 0q-2 4-6 4t-6-4z" fill="#ff8a80" stroke="none"/>${fangs}` }[mood] || `<path d="M49 69q5 6 11 1q6 5 11-1"/>${fangs}`;
-  const arms = mood === "yum" ? '<path d="M35 96Q20 92 17 78M85 96q15-4 18-18"/>' : '<path d="M36 96q-6 8 6 12M84 96q6 8-6 12"/>';
-  return `<svg class="maizey ${mood}" viewBox="0 0 120 120" aria-hidden="true">
-    <ellipse cx="60" cy="115" rx="36" ry="4" fill="#14365f" opacity=".18" stroke="none"/>
-    <g class="body"><path class="tail" d="M84 104q26 4 24-20" stroke="${dark}" stroke-width="13"/>
-    <path d="M32 114c-3-24 8-36 28-36s31 12 28 36z" fill="#14365f" stroke="none"/><path d="M33.5 101q26.5 7 53 0" stroke="#ffc72c" stroke-width="7" stroke-linecap="butt"/>
-    <g stroke="#14365f" stroke-width="12">${arms}</g>${mood === "yum" ? `<g fill="${dark}" stroke="none"><circle cx="16.5" cy="75" r="7"/><circle cx="103.5" cy="75" r="7"/></g>` : `<g fill="${dark}" stroke="none"><circle cx="45" cy="108" r="6.5"/><circle cx="75" cy="108" r="6.5"/></g>`}
-    <g stroke="none"><circle cx="29" cy="25" r="12" fill="${dark}"/><circle cx="91" cy="25" r="12" fill="${dark}"/><circle cx="30" cy="26" r="6" fill="${tan}"/><circle cx="90" cy="26" r="6" fill="${tan}"/>
-      <path d="M60 13c25 0 41 14 41 35 0 8 5 11 3 16-5 1-6 5-10 9-8 9-20 14-34 14s-26-5-34-14c-4-4-5-8-10-9-2-5 3-8 3-16 0-21 16-35 41-35z" fill="${fur}"/>
-      <path d="M24 38c8-13 20-14 29-7-9 3-18 10-20 22-1 9 2 16 7 22-9-3-17-11-18-20-1-6 0-12 2-17zM96 38c-8-13-20-14-29-7 9 3 18 10 20 22 1 9-2 16-7 22 9-3 17-11 18-20 1-6 0-12-2-17z" fill="${tan}"/>
-      <ellipse cx="60" cy="69" rx="18" ry="14.5" fill="${cream}"/><path d="M52 58h16q3 0 1.5 3-3 6-9.5 6t-9.5-6Q49 58 52 58z" fill="#1d1410"/>
-      <g fill="#ff8f7a" opacity=".55"><circle cx="35" cy="65" r="5"/><circle cx="85" cy="65" r="5"/></g></g>
-    <g stroke="#1d1410" stroke-width="2.8">${eyes}${mouth}</g></g></svg>`;
+// ---------- chomp ----------
+// hes a wolverine. mood can be happy, sleepy (nothing logged), yum (eating) or full
+// i only draw the right half of his face, then flip it for the left half so both sides match
+const both = (half) => `${half}<g transform="matrix(-1 0 0 1 120 0)">${half}</g>`;
+export function chomp(mood = "happy") {
+  const fur = "#40291d", dark = "#1f130e", light = "#6b4631", blond = "#d9ad72", pale = "#efd3a4", navy = "#0b2341", bone = "#fff7e6";
+  const head = "M59 23L75 21 85 26 91 18 100 20 103 30 100 40 107 51 115 67 105 66 109 81 98 79 98 92 88 89 80 99 69 104H59z";
+  const eye = {
+    sleepy: `<path d="M65 59.500l16.500-4-1 3-6 4.500z" fill="#ffc72c"/>`,
+    full: `<path d="M65 61l6-6.500 6-1.500 6 3-6-.3-5 1.300z" fill="${blond}"/>`,
+  }[mood] || `<path d="M65 60l5-6.500 13-5.500-1.500 8-6 4.500z" fill="#ffc72c"/><path d="M71.500 53l4.600-2 .6 6.500-3 2.300z" fill="${dark}"/>`;
+  const mouth = mood === "yum"
+    ? `<path d="M59 82h4l18-5 1 9-6 10-8 5h-9z" fill="#6d1620"/><path d="M59 92l6-1 4 5-4 5h-6z" fill="#d9525a"/><path d="M66.500 81.500l3.500 13 4.500-14.500zM60 82l2 4.500 2.300-4.800z" fill="${bone}"/><path d="M68 101l2-7.500 3.500 5z" fill="${bone}"/>`
+    : `<path d="M59 80h2l1 4.500 8 1.500 7-3 7-7-3 9-8 5.500-11-1h-3z" fill="${dark}"/><path d="M67.500 87l3 8.500 4-9.500z" fill="${bone}"/>`;
+  return `<svg class="chomp ${mood}" viewBox="0 0 120 120" aria-hidden="true">
+    ${both(`<path d="${head}" fill="#fff" stroke="#fff" stroke-width="9"/>`)}${both(`<path d="${head}" fill="${navy}" stroke="${navy}" stroke-width="5"/>`)}
+    ${both(`<path d="${head}" fill="${fur}"/><path d="M91 22l6 1 2 7-3 7-8-7z" fill="${dark}"/><path d="M92.500 25l3 .8.8 4-2 3-3.600-3.500z" fill="${blond}"/>
+      <path d="M67 31l10-5 12 7 9 15 8 14-9-2 4 14-9-3-1 10-6-6 1-14 1-13-9-7-11 1z" fill="${blond}"/><path d="M69 33l8-4 9 6 7 12-6-5-9-6z" fill="${pale}"/>
+      <path d="M59 26l5 4 1 14-3 10h-3z" fill="${light}"/>
+      <path d="M61 56l8-8 18-7-2 17-9 8-13-1z" fill="${dark}"/>
+      <path d="M59 58l6 6 9 4 9 10-1 8-8 8-10 4h-6z" fill="${light}"/><path d="M74 68l8 10-1 8-5-9z" fill="${fur}"/>`)}
+    ${both(eye + mouth + `<path d="M59 64h9l5 4-2 6-7 6h-5z" fill="${dark}"/>`)}<path d="M53 66.500h14l2 2H51z" fill="#77675f"/>
+    <path d="M60 23L45 21 35 26 29 18 20 20 17 30 20 40 13 51 5 67 15 66 11 81 22 79 22 92 32 89 40 99 51 104h9z" fill="#000" opacity=".13"/></svg>`;
 }
 
-// what maizey says. shes never mad at u for eating
-export function maizeySays({ kcal, goal, proteinLeft, isToday }) {
-  if (!kcal) return ["sleepy", isToday ? "*yawn* What'd you eat today?" : "Nothing logged this day."];
+// what chomp says. hes never mad at u for eating
+export function chompSays({ kcal, goal, proteinLeft, isToday }) {
+  if (!kcal) return ["sleepy", isToday ? "What'd you eat today?" : "Nothing logged this day."];
   const part = kcal / goal;
   if (part > 1.1) return ["full", "I'm stuffed! One big day is no big deal."];
   if (part >= 0.9) return ["full", proteinLeft > 10 ? `Almost there. ${proteinLeft} g of protein would top it off.` : "Right around your goal. Nice."];

@@ -4,14 +4,14 @@ import { NUTRIENTS } from "./foods.js";
 import { $, page, view, MEALS, icon, esc, round, small, nice, goals, entriesOn, addUp, dateText, dayName } from "./helpers.js";
 import { tag } from "./sheets.js";
 import { ring, streakPill, timeOfDay } from "./parts.js";
-import { maizey, maizeySays, foodPic, MEAL_PICS } from "./fun.js";
+import { chomp, chompSays, foodPic, MEAL_PICS } from "./fun.js";
 
 export function drawWebToday(goDay) {
   const list = entriesOn(view.day), total = addUp(list), goal = goals(), left = goal.kcal - total.kcal;
   const width = Math.max(goal.kcal, total.kcal);
   const byMeal = MEALS.map((meal) => [meal, addUp(list.filter(([, e]) => e.meal === meal)).kcal]);
   const macro = ([k, name]) => `<div class="${k}">${ring(k, total[k], goal[k])}<p><b>${round(total[k])} g</b>${name}<br>of ${round(goal[k])}</p></div>`;
-  const [mood, words] = maizeySays({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
+  const [mood, words] = chompSays({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
   const rows = (meal) => list.filter(([, e]) => e.meal === meal).map(([id, e]) => `<tr>
     <td><div class="has-pic">${foodPic(e.name)}<div><button data-entry="${esc(id)}">${esc(e.name)}</button>${tag(e.food)}<small>${esc([e.unit === "gram" ? "" : e.unit, e.note, e.brand].filter(Boolean).join(", "))}</small></div></div></td>
     <td><div class="mini"><button data-nudge="${esc(id)}" data-by="-1" aria-label="Less ${esc(e.name)}">${icon("minus")}</button><output>${e.unit === "gram" ? `${small(e.qty)} g` : nice(e.qty)}</output><button data-nudge="${esc(id)}" data-by="1" aria-label="More ${esc(e.name)}">${icon("plus")}</button></div></td>
@@ -32,7 +32,7 @@ export function drawWebToday(goDay) {
       <label class="date"><h1>${dayName(view.day)}</h1><input type="date" id="day-pick" value="${view.day}" aria-label="Pick a day"></label>
       <button class="round" data-day="${addDays(view.day, 1)}" aria-label="Day after">${icon("next")}</button>
       ${view.day === dayKey() ? `<span>${dateText(view.day, { weekday: "long", month: "long", day: "numeric" })}</span>` : `<button class="link" data-day="${dayKey()}">Back to today</button>`}</div>${streakPill()}</div>
-    <section class="hero sum ${timeOfDay()}">${maizey(mood)}<div class="now"><p class="says">${words}</p><p class="left"><b id="eaten">${round(Math.abs(left))}</b> calories ${left < 0 ? "over" : "left"}</p><p>${round(total.kcal)} of ${round(goal.kcal)} eaten</p></div>
+    <section class="hero sum ${timeOfDay()}">${chomp(mood)}<div class="now"><p class="says">${words}</p><p class="left"><b id="eaten">${round(Math.abs(left))}</b> calories ${left < 0 ? "over" : "left"}</p><p>${round(total.kcal)} of ${round(goal.kcal)} eaten</p></div>
       <div class="macro3">${[["protein", "Protein"], ["carbs", "Carbs"], ["fat", "Fat"]].map(macro).join("")}</div>
       <div class="day-bar" role="img" aria-label="${byMeal.map(([m, k]) => `${m} ${round(k)} calories`).join(", ")}">${byMeal.map(([meal, k]) => (k ? `<div class="${meal}" style="width:${(k / width) * 100}%" title="${meal}: ${round(k)} calories"><i></i><span>${meal} ${round(k)}</span></div>` : "")).join("")}</div></section>
     <div class="web-cols"><section class="card scroll"><table class="diary"><thead><tr><th>Food</th><th>Servings</th><th>Cal</th><th>Protein</th><th>Carbs</th><th>Fat</th><th></th></tr></thead>
