@@ -5,6 +5,7 @@ import * as foods from "./foods.js";
 import { REAL_MEALS, hallText } from "./foods.js";
 import { $, page, view, isWeb, icon, esc, round, toDate, dateText, mealNow, MEALS, save, openSheet, sheetTop } from "./helpers.js";
 import { foodRow, ALWAYS_NOTE } from "./sheets.js";
+import { foodPic } from "./fun.js";
 
 const ALL_DAY = "Always there";
 // name, how to compare 2 foods. "station" just keeps umich's order
@@ -90,7 +91,7 @@ export function drawMenu() {
   const find = `<label class="search">${icon("search")}<input id="menu-find" type="search" placeholder="Search this menu" value="${esc(view.menuText)}" autocomplete="off" aria-label="Search this menu"></label>`;
   page.innerHTML = isWeb() ? `<div class="web-menu"><aside>
       <h2>Dining hall</h2>${hallTicks(f)}<h2>Diet</h2>${dietTicks(f)}<h2>Leave out</h2>${avoidTicks(f)}<p class="note">${ALLERGY}</p></aside>
-    <section><div class="web-top"><h1>Menu</h1>${find}</div><div class="dates">${dayPills(here)}</div>
+    <section><div class="hero menu-top"><div class="web-top"><h1>Menu</h1>${find}</div><div class="dates">${dayPills(here)}</div></div>
       <div class="between">${tabRow}${sortPicker(f)}</div><div id="dishes"></div></section></div>`
     : `<div class="top"><h1>Menu</h1>${hallPicker(f)}</div><div class="dates">${dayPills(here)}</div>${tabRow}${find}
       <div class="between">${sortPicker(f)}<button class="soft" data-filters>${icon("filter")}Filter${count ? ` (${count})` : ""}</button></div><div id="dishes"></div>`;
@@ -107,7 +108,7 @@ const hallLine = (item) => (item.halls.length ? hallText(item.halls) : "Any hall
 function drawDishes({ f, always, list, hidden, here }) {
   const groups = f.sort === "station" ? [...new Set(list.map((x) => x.station))].map((s) => [s, list.filter((x) => x.station === s)]) : [["", list]];
   const now = f.sort === "high" ? "low" : f.sort;
-  const row = (x) => `<tr data-food="${esc(x.food.id)}"><td><button data-food="${esc(x.food.id)}">${esc(x.food.name)}</button><small>${esc(x.food.build ? "Pick what's in it" : x.food.units[0].label)}</small></td>
+  const row = (x) => `<tr data-food="${esc(x.food.id)}"><td><div class="has-pic">${foodPic(x.food.name)}<div><button data-food="${esc(x.food.id)}">${esc(x.food.name)}</button><small>${esc(x.food.build ? "Pick what's in it" : x.food.units[0].label)}</small></div></div></td>
     <td title="${esc(x.halls.join(", "))}">${esc(hallLine(x))}</td><td><b>${round(x.kcal)}</b></td><td>${round(x.protein)} g</td><td>${round(x.carbs)} g</td><td>${round(x.fat)} g</td>
     <td><button class="soft" data-food="${esc(x.food.id)}" aria-label="Add ${esc(x.food.name)}">Add</button></td></tr>`;
   const noMeals = !here.some((m) => m[0] === view.menuDay && REAL_MEALS.includes(m[2]));

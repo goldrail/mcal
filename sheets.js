@@ -3,6 +3,7 @@ import * as store from "./store.js";
 import { data, dayKey, addDays } from "./store.js";
 import * as foods from "./foods.js";
 import { NUTRIENTS, SOURCES } from "./foods.js";
+import { foodPic } from "./fun.js";
 import { $, sheet, view, MEALS, icon, esc, round, small, nice, entriesOn, dayName, mealNow, toast, save,
   openSheet, closeSheet, sheetTop, logEntry } from "./helpers.js";
 
@@ -36,11 +37,13 @@ export function openFinder(meal, keep) {
 // a little label so u can tell its from a umich dining hall
 export const tag = (id) => (id[0] === "u" ? ' <em class="tag">UMich dining</em>' : id[0] === "a" ? ' <em class="tag plain">Dining hall basic</em>' : "");
 
+const TILE_PICS = { "Build your own": "🍔", "Fountain drinks": "🥤", "Juice and milk": "🥛", "Coffee and hot drinks": "☕", "Ice cream": "🍦", quick: "⚡", make: "✏️", menu: "📋" };
+
 // one line in a list of foods. tap it to pick how much u ate
 export function foodRow(f, place = foods.where(f.id, dayKey())?.text, showTag = true) {
   const u = f.units[0], grams = u.label === "gram", one = foods.forUnit(f, u);
   const kcal = round(one.kcal * (grams ? 100 : 1));
-  return `<li><button class="food" data-food="${esc(f.id)}"><span>${esc(f.name)}${showTag ? tag(f.id) : ""}<small>${esc([`${kcal} cal`, grams ? "100 g" : f.build ? "pick what's in it" : u.label, f.brand]
+  return `<li><button class="food" data-food="${esc(f.id)}">${foodPic(f.name)}<span>${esc(f.name)}${showTag ? tag(f.id) : ""}<small>${esc([`${kcal} cal`, grams ? "100 g" : f.build ? "pick what's in it" : u.label, f.brand]
     .filter(Boolean).join(", "))}</small>${place ? `<small class="place">${icon("pin")}${esc(place)}</small>` : ""}</span><i class="add">${icon("plus")}</i></button></li>`;
 }
 const list = (some) => `<ul class="card foods">${some.map((f) => foodRow(f)).join("")}</ul>`;
@@ -74,12 +77,12 @@ function usuals(only) {
   const favs = ofKind(Object.keys(data.favs));
   const recent = ofKind([...new Set(Object.values(data.log).sort((a, b) => b.at - a.at).map((e) => e.food))].slice(0, 40))
     .filter((f) => !data.favs[f.id]).slice(0, 12);
-  const tile = (what, ic, name) => `<button ${what}>${icon(ic)}<span>${name}</span></button>`;
+  const tile = (what, ic, name) => `<button ${what}><span class="pic">${TILE_PICS[ic] || "🍽️"}</span><span>${name}</span></button>`;
   const tiles = !only || only === "a" ? `<div class="tiles">${foods.always.map(([name]) => tile(`data-group="${esc(name)}"`, name, esc(name))).join("")}
     ${only ? "" : tile("data-quickadd", "quick", "Quick add calories") + tile("data-make", "make", "Make a food") + tile("data-menus", "menu", "Today's menu")}</div>` : "";
   const part = (name, some) => (some.length ? `<div class="head"><h3>${name}</h3></div>${list(some)}` : "");
   const saved = only ? [] : Object.entries(data.meals);
-  const meals = saved.length ? `<div class="head"><h3>Saved meals</h3></div><ul class="card foods">${saved.map(([id, m]) => `<li><button class="food" data-usemeal="${esc(id)}"><span>${esc(m.name)}
+  const meals = saved.length ? `<div class="head"><h3>Saved meals</h3></div><ul class="card foods">${saved.map(([id, m]) => `<li><button class="food" data-usemeal="${esc(id)}">${foodPic(m.items[0]?.name)}<span>${esc(m.name)}
     <small>${round(m.items.reduce((t, e) => t + (e.each.kcal || 0) * e.qty, 0))} cal, ${esc(m.items.map((e) => e.name).join(", "))}</small></span><i class="add">${icon("plus")}</i></button>
     <button class="round" data-dropmeal="${esc(id)}" aria-label="Delete ${esc(m.name)}">${icon("close")}</button></li>`).join("")}</ul>` : "";
   return tiles + meals + part("Favorites", favs) + part("Recent", recent) || `<p>Type a food to search ${SOURCES[only]}.</p>`;
@@ -99,7 +102,7 @@ export function openFood(food, { entryId, entry, back } = {}) {
   const place = foods.where(food.id, dayKey());
   openSheet(`${sheetTop(entryId ? "Edit food" : "Add food", back)}
     <form id="add-form">
-    <div class="title"><h1>${esc(food.name)}</h1><p>${tag(food.id) || esc([food.brand, SOURCES[food.id[0]]].filter(Boolean).join(", "))}</p>
+    <div class="title">${foodPic(food.name)}<h1>${esc(food.name)}</h1><p>${tag(food.id) || esc([food.brand, SOURCES[food.id[0]]].filter(Boolean).join(", "))}</p>
       ${place ? `<p class="place">${icon("pin")}${esc(place.text)}</p>` : ""}</div>
     <div class="card totals" id="totals"></div>
     <div class="halves"><div>

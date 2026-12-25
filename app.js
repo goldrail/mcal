@@ -13,11 +13,14 @@ import * as sheets from "./sheets.js";
 import { finder } from "./sheets.js";
 import { drawMenu, menuMeal, MENU_CLICKS } from "./menu.js";
 import { drawWebToday } from "./web.js";
+import { bar, ring, streakPill, timeOfDay, planCard } from "./parts.js";
+import { mac, macSays, foodPic, MEAL_PICS, confetti } from "./fun.js";
+import { AIMS, showWeight, toLb } from "./plan.js";
+import { needsSetup, openSetup, SETUP_CLICKS } from "./setup.js";
 
 // ---------- today ----------
 
-const MACROS = [["carbs", "Carbs"], ["fat", "Fat"], ["protein", "Protein"]];
-const bar = (now, goal, color = "") => `<div class="track"><i class="${color}" style="width:${Math.min(now / goal, 1) * 100}%"></i></div>`;
+const MACROS = [["protein", "Protein"], ["carbs", "Carbs"], ["fat", "Fat"]];
 
 function drawDiary() {
   if (isWeb()) return drawWebToday(goDay);
@@ -25,33 +28,29 @@ function drawDiary() {
   const logged = new Set(Object.values(data.log).map((e) => e.date));
   const sunday = addDays(view.day, -toDate(view.day).getDay());
   const week = Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
+  const [mood, words] = macSays({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
 
-  page.innerHTML = `
-  <div class="top"><label class="date"><h1>${dayName(view.day)}${icon("down")}</h1><input type="date" id="day-pick" value="${view.day}" aria-label="Pick a day"></label>
-    <span class="logo small">mcal</span></div>
+  page.innerHTML = `<div class="hero ${timeOfDay()}">
+  <div class="top"><label class="date"><h1>${dayName(view.day)}${icon("down")}</h1><input type="date" id="day-pick" value="${view.day}" aria-label="Pick a day"></label>${streakPill()}</div>
   <div class="week">
     <button class="round" data-day="${addDays(view.day, -7)}" aria-label="Week before">${icon("back")}</button>
     ${week.map((d) => `<button class="day ${d === dayKey() ? "today" : ""}" data-day="${d}" ${d === view.day ? 'aria-current="date"' : ""} aria-label="${dateText(d, { weekday: "long", month: "long", day: "numeric" })}${logged.has(d) ? ", logged" : ""}">
-      <span>${dateText(d, { weekday: "narrow" })}</span><i class="${logged.has(d) ? "yes" : ""}">${logged.has(d) ? icon("check") : ""}</i></button>`).join("")}
+      <span>${dateText(d, { weekday: "narrow" })}</span><i class="${logged.has(d) ? "yes" : ""}">${logged.has(d) ? icon("check") : toDate(d).getDate()}</i></button>`).join("")}
     <button class="round" data-day="${addDays(view.day, 7)}" aria-label="Week after">${icon("next")}</button></div>
-  <div class="cols today"><section>
-    <div class="card pad"><h2>Calories</h2>
-      <div class="big"><span><b id="eaten">${round(total.kcal)} cal</b> / ${round(goal.kcal)}</span><span>${round(Math.abs(left))} ${left < 0 ? "over" : "left"}</span></div>
-      ${bar(total.kcal, goal.kcal)}</div>
-    <div class="card pad macros">${MACROS.map(([k, name]) => { const more = goal[k] - total[k]; return `<div><h2>${name}</h2>
-      <p>${view.showLeft ? `<b>${round(Math.abs(more))} g</b> ${more < 0 ? "over" : "left"}` : `<b>${round(total[k])} g</b> / ${round(goal[k])}`}</p>${bar(total[k], goal[k], k)}</div>`; }).join("")}
-      <button class="round swap" data-swap aria-label="${view.showLeft ? "Show how much you ate" : "Show how much is left"}">${icon("swap")}</button></div>
-    <details class="card more"><summary>All nutrients</summary>
-      <dl>${NUTRIENTS.slice(4).map(([k, name, unit]) => `<div><dt>${name}</dt><dd>${round(total[k])} ${unit}</dd></div>`).join("")}</dl>
-      <p class="note">Some foods don't list every nutrient, so these can come out low.</p></details>
-  </section><section><h2 class="big-head">Diary</h2>
-    ${MEALS.map((meal) => {
-      const mine = list.filter(([, e]) => e.meal === meal);
-      return `<div class="card meal"><div class="meal-top">${icon(meal)}<h3>${meal}${mine.length ? `<small>${round(addUp(mine).kcal)} cal</small>` : ""}</h3>
-        <button class="round" data-meal="${meal}" aria-label="More for ${meal.toLowerCase()}">${icon("dots")}</button><button class="soft" data-add="${meal}" aria-label="Log ${meal.toLowerCase()}">Log</button></div>
-        ${mine.length ? `<ul>${mine.map(([id, e]) => `<li><button data-entry="${esc(id)}"><span>${esc(e.name)}${sheets.tag(e.food)}
-          <small>${esc([amount(e), e.note, e.brand].filter(Boolean).join(", "))}</small></span><b>${round(e.each.kcal * e.qty)}</b></button></li>`).join("")}</ul>` : ""}</div>`;
-    }).join("")}</section></div>`;
+  <div class="now"><div><p class="left"><b>${round(Math.abs(left))}</b>calories ${left < 0 ? "over" : "left"}</p><p><span id="eaten">${round(total.kcal)} cal</span> of ${round(goal.kcal)}</p></div>${mac(total.kcal / goal.kcal, mood)}</div>
+  ${bar("kcal", total.kcal, goal.kcal)}<p class="says">${words}</p></div>
+  <button class="rings" data-swap aria-label="${view.showLeft ? "Show how much you ate" : "Show how much is left"}">${MACROS.map(([k, name]) => { const more = goal[k] - total[k];
+    return `<span class="card ${k}">${ring(k, total[k], goal[k])}<b>${view.showLeft ? round(Math.abs(more)) : round(total[k])} g</b><small>${name}${view.showLeft ? (more < 0 ? " over" : " left") : ` of ${round(goal[k])}`}</small></span>`; }).join("")}</button>
+  ${MEALS.map((meal) => {
+    const mine = list.filter(([, e]) => e.meal === meal);
+    return `<div class="card meal ${meal}"><div class="meal-top"><span class="pic">${MEAL_PICS[meal]}</span><h2>${meal}${mine.length ? `<small>${round(addUp(mine).kcal)} cal</small>` : ""}</h2>
+      ${mine.length || Object.keys(data.meals).length || logged.size ? `<button class="round" data-meal="${meal}" aria-label="More for ${meal.toLowerCase()}">${icon("dots")}</button>` : ""}<button class="plus-meal" data-add="${meal}" aria-label="Log ${meal.toLowerCase()}">${icon("plus")}</button></div>
+      ${mine.length ? `<ul>${mine.map(([id, e]) => `<li><button data-entry="${esc(id)}">${foodPic(e.name)}<span>${esc(e.name)}${sheets.tag(e.food)}
+        <small>${esc([amount(e), e.note, e.brand].filter(Boolean).join(", "))}</small></span><b>${round(e.each.kcal * e.qty)}</b></button></li>`).join("")}</ul>` : ""}</div>`;
+  }).join("")}
+  <details class="card more"><summary>All nutrients</summary>
+    <dl>${NUTRIENTS.slice(4).map(([k, name, unit]) => `<div><dt>${name}</dt><dd>${round(total[k])} ${unit}</dd></div>`).join("")}</dl>
+    <p class="note">Some foods don't list every nutrient, so these can come out low.</p></details>`;
   $("day-pick").onchange = (e) => e.target.value && goDay(e.target.value);
   // some browsers only open the calendar if u hit the tiny icon, so help it out
   $("day-pick").onclick = (e) => { try { e.target.showPicker(); } catch { /* its fine, u can still type */ } };
@@ -73,12 +72,13 @@ function drawProgress() {
   const sums = days.map((d) => { const list = entriesOn(d); return { d, on: list.length > 0, ...addUp(list) }; });
   const logged = sums.filter((s) => s.on);
   const avg = (k) => (logged.length ? logged.reduce((t, s) => t + s[k], 0) / logged.length : 0);
+  const units = data.settings.me?.units || "lb";
   const top = Math.max(goal.kcal, ...sums.map((s) => s.kcal)) * 1.12;
   const weights = Object.values(data.weights).sort((a, b) => a.date.localeCompare(b.date));
   const short = (d) => dateText(d, view.days === 7 ? { weekday: "short" } : { month: "numeric", day: "numeric" });
 
   page.innerHTML = `<div class="top"><h1>Progress</h1><div class="seg" role="group" aria-label="How many days">${[7, 30].map((n) => `<button data-days="${n}" aria-pressed="${n === view.days}">${n} days</button>`).join("")}</div></div>
-  <div class="cols"><section>
+  <div class="cols"><section>${planCard()}
     <div class="card pad"><h2>Calories</h2>
       <div class="big"><span><b>${logged.length ? round(avg("kcal")) : "0"}</b> a day on average</span></div>
       <p id="readout" aria-live="polite">${logged.length ? `From the ${logged.length} ${logged.length === 1 ? "day" : "days"} you logged` : "Log a day of food to see it here"}</p>
@@ -90,14 +90,15 @@ function drawProgress() {
   </section><section>
     <div class="card pad"><h2>Daily average</h2><dl>${NUTRIENTS.slice(1).map(([k, name, u]) => `<div><dt>${name}</dt><dd>${logged.length ? round(avg(k)) + " " + u : "–"}</dd></div>`).join("")}</dl></div>
     <div class="card pad"><h2>Weight</h2>
-      <form id="weight-form"><label class="fill"><input id="weight" inputmode="decimal" placeholder="Today's weight" autocomplete="off" aria-label="Today's weight in pounds"><i>lb</i></label><button class="soft">Save</button></form>
-      <ul class="weights">${weights.slice(-8).reverse().map((w) => `<li><span>${esc(dayName(w.date))}</span><b>${esc(w.lb)} lb</b><button class="round" data-weight="${esc(w.date)}" aria-label="Delete ${esc(dayName(w.date))}">${icon("close")}</button></li>`).join("")}</ul></div></section></div>`;
+      <form id="weight-form"><label class="fill"><input id="weight" inputmode="decimal" placeholder="Today's weight" autocomplete="off" aria-label="Today's weight"><i>${units}</i></label><button class="soft">Save</button></form>
+      <ul class="weights">${weights.slice(-8).reverse().map((w) => `<li><span>${esc(dayName(w.date))}</span><b>${esc(showWeight(w.lb, units))}</b><button class="round" data-weight="${esc(w.date)}" aria-label="Delete ${esc(dayName(w.date))}">${icon("close")}</button></li>`).join("")}</ul></div></section></div>`;
   $("weight-form").onsubmit = (e) => {
     e.preventDefault();
-    const lb = Number($("weight").value);
-    if (!(lb >= 50 && lb <= 1000)) { toast("Type your weight in pounds, like 150"); return; }
-    const day = dayKey();
-    save(() => store.put("weights", day, { date: day, lb }));
+    const lb = Math.round(toLb(Number($("weight").value.replace(",", ".")), units) * 10) / 10;
+    if (!(lb >= 50 && lb <= 1000)) { toast(`Type your weight, like ${units === "kg" ? 68 : 150}`); return; }
+    const day = dayKey(), plan = data.settings.plan;
+    const won = plan && ((plan.aim === "bulk" && lb >= plan.target) || (plan.aim === "cut" && lb <= plan.target));
+    save(() => store.put("weights", day, { date: day, lb })).then((ok) => { if (ok && won) { confetti(); toast("You hit your target weight!"); } });
   };
   const read = (e) => { const b = e.target.closest("[data-bar]"); if (b) $("readout").textContent = b.getAttribute("aria-label"); };
   const chart = page.querySelector(".chart");
@@ -106,29 +107,19 @@ function drawProgress() {
 
 // ---------- goals ----------
 
-const MOVES = [[1.2, "Mostly sitting"], [1.375, "Light: walking to class, 1 to 3 workouts a week"],
-  [1.55, "Medium: 3 to 5 workouts a week"], [1.725, "A lot: 6 or 7 workouts a week"]];
-const LOWEST = 1500;   // the calculator wont go under this, eating less than that isnt something an app should tell u to do
-
 function drawGoals() {
-  const goal = goals(), me = data.settings.me || {};
-  const pick = (id, list, now) => `<select id="${id}">${list.map(([v, t]) => `<option value="${v}" ${String(v) === String(now) ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+  const goal = goals(), { plan, me } = data.settings;
   const line = (label, box, unit = "") => `<label class="line"><span>${label}</span><span class="fill">${box}${unit ? `<i>${unit}</i>` : ""}</span></label>`;
   const num = (id, value) => `<input id="${id}" inputmode="decimal" value="${esc(value)}" autocomplete="off" required>`;
   page.innerHTML = `<div class="top"><h1>More</h1></div>
   <div class="cols"><section>
+    <h2>Your plan</h2>
+    ${plan ? `<div class="card plan-line"><span class="pic">${AIMS[plan.aim].pic}</span><div><h3>${AIMS[plan.aim].name}</h3><small>${plan.aim === "keep" ? `Staying around ${showWeight(plan.start, me.units)}` : `${showWeight(plan.start, me.units)} to ${showWeight(plan.target, me.units)}`}</small></div><button class="soft" data-setup="aim">Change</button></div>`
+      : `<div class="card plan-line">${mac(0.6)}<div><h3>Want a plan?</h3><small>Tell me about you and I'll work out your calories and macros.</small></div><button class="soft" data-setup="aim">Start</button></div>`}
     <h2>Daily goals</h2>
     <form id="goal-form" class="card lines">${NUTRIENTS.slice(0, 4).map(([k, name, u]) => line(name, num("goal-" + k, goal[k]), u || "cal")).join("")}
       <div class="end"><button class="main">Save goals</button></div></form>
-    ${data.settings.goals ? "" : '<p class="note">These are the standard amounts from US nutrition labels until you set your own.</p>'}
-    <h2>Work out my goals</h2>
-    <form id="calc" class="card lines">${line("Age", num("me-age", me.age))}${line("Weight", num("me-lb", me.lb), "lb")}
-      ${line("Height", `${num("me-ft", me.ft)}<i>ft</i>${num("me-in", me.in)}`, "in")}
-      ${line("Formula", pick("me-sex", [["m", "Male"], ["f", "Female"], ["x", "Between the two"]], me.sex))}
-      ${line("Activity", pick("me-move", MOVES, me.move || 1.375))}
-      ${line("Goal", pick("me-aim", [["0", "Stay about the same"], ["-300", "Lose weight slowly"], ["300", "Gain weight slowly"]], me.aim))}
-      <div class="end"><p id="calc-out" role="alert"></p><button class="main">Fill in my goals</button></div></form>
-    <p class="note">This uses the Mifflin-St Jeor formula. It's an estimate, and real needs can be a few hundred calories different. It never suggests less than 1,500.</p>
+    <p class="note">${data.settings.goals ? "Type your own numbers here if you'd rather not use the plan's." : "These are the standard amounts from US nutrition labels until you set up a plan or type your own."}</p>
   </section><section>
     <h2>About</h2>
     <div class="card text">
@@ -136,6 +127,7 @@ function drawGoals() {
       <p>UMich dishes come from MyNutrition. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
       <p>If counting starts to feel stressful, take a break from it. University Health and Counseling at UMich has dietitians and counselors who can help.</p>
       <p>mcal is a student project and isn't run by the University of Michigan.</p>
+      <p>Plans use the Mifflin-St Jeor formula, <a href="https://pubmed.ncbi.nlm.nih.gov/31247944/">this review</a> for bulking and protein, and <a href="https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss">Harvard Health's advice</a> on losing weight. They're estimates, not medical advice.</p>
       ${store.place === "device" && !window.claude ? '<div class="row"><button class="soft" data-backup>Download a backup</button><label class="soft">Load a backup<input type="file" id="restore" accept=".json" hidden></label></div>' : ""}
     </div></section></div>`;
 
@@ -145,32 +137,11 @@ function drawGoals() {
     if (!(set.kcal >= 800 && set.kcal <= 10000) || ![set.protein, set.carbs, set.fat].every((n) => n >= 1 && n <= 2000)) {
       toast("Calories should be 800 to 10,000, and the others 1 to 2,000 grams"); return;
     }
-    if (await save(() => store.saveSettings({ ...data.settings, goals: set, me: readMe() }))) toast("Goals saved");
-  };
-  $("calc").onsubmit = (e) => {
-    e.preventDefault();
-    const m = readMe(), out = $("calc-out");
-    if (!(m.age >= 13 && m.age <= 110 && m.lb >= 60 && m.lb <= 900 && m.ft >= 3 && m.ft <= 8 && m.in >= 0 && m.in < 12)) {
-      out.textContent = "Check your age, weight and height. One of them doesn't look right."; return;
-    }
-    if (m.age < 18 && m.aim !== "0") { out.textContent = "If you're under 18, talk to a doctor before trying to change your weight. Pick “Stay about the same” to use this."; return; }
-    const kg = m.lb * 0.4536, cm = (m.ft * 12 + m.in) * 2.54;
-    const rest = 10 * kg + 6.25 * cm - 5 * m.age + { m: 5, f: -161, x: -78 }[m.sex];
-    const kcal = Math.max(LOWEST, Math.round((rest * m.move + Number(m.aim)) / 10) * 10);
-    // 25% of calories from protein, 45% carbs, 30% fat
-    const set = { kcal, protein: Math.round(kcal * 0.25 / 4), carbs: Math.round(kcal * 0.45 / 4), fat: Math.round(kcal * 0.3 / 9) };
-    for (const [k, v] of Object.entries(set)) $("goal-" + k).value = v;
-    out.textContent = `About ${round(kcal)} calories a day. Press Save goals to keep it.`;
-    $("goal-form").scrollIntoView({ block: "center" });
+    if (await save(() => store.saveSettings({ ...data.settings, goals: set }))) toast("Goals saved");
   };
   if ($("restore")) $("restore").onchange = async (e) => {
     try { store.restore(await e.target.files[0].text()); toast("Backup loaded"); } catch { toast("That file isn't a mcal backup"); }
   };
-}
-
-function readMe() {
-  const n = (id) => ($(id).value.trim() === "" ? null : Number($(id).value));
-  return { age: n("me-age"), lb: n("me-lb"), ft: n("me-ft"), in: n("me-in"), sex: $("me-sex").value, move: Number($("me-move").value), aim: $("me-aim").value };
 }
 
 // ---------- clicks ----------
@@ -195,6 +166,7 @@ const CLICKS = {
   dropmeal: (d) => sheets.dropMeal(d.dropmeal),
   last: (d) => sheets.changeOpen(d),
   ...MENU_CLICKS,
+  ...SETUP_CLICKS,
   source(d) { finder.source = d.source; finder.group = ""; sheets.drawHits(); },
   group: (d) => sheets.openGroup(d.group),
   make: () => sheets.openMaker(),
@@ -247,7 +219,18 @@ function draw() {
   document.querySelectorAll("nav a").forEach((a) => {
     if (a.hash === "#" + pageName()) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
+  document.body.dataset.page = pageName();
   PAGES[pageName()]();
+  if (needsSetup() && !sheet.open) openSetup();
+  cheer();
+}
+
+// confetti when u hit ur protein for the day, but only the moment it happens
+let before = null;
+function cheer() {
+  const now = { day: dayKey(), hit: addUp(entriesOn(dayKey())).protein >= goals().protein, goal: goals().protein };
+  if (before && !before.hit && now.hit && before.day === now.day && before.goal === now.goal) confetti();
+  before = now;
 }
 onResize(draw);
 

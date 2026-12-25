@@ -29,6 +29,10 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `style.css` | Colors, sizes and layout. Change the colors at the top |
 | `app.js` | Draws the phone pages and handles clicks |
 | `web.js` | The Today page on a computer, which looks different from the phone one |
+| `setup.js` | The questions you get the first time you open it |
+| `plan.js` | The math that turns your answers into calories and macros. All the numbers are at the top |
+| `fun.js` | Mac the bowl, the food pictures and the confetti |
+| `parts.js` | The rings, bars and plan card that the phone and website both use |
 | `menu.js` | The dining hall menus, with the filters and sorting |
 | `sheets.js` | The pop-ups: searching, picking how much you ate, making a food |
 | `helpers.js` | Small tools the other files share, plus the icons |
@@ -36,10 +40,17 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `store.js` | Saves your diary |
 | `sw.js` | Lets the app open without wifi once it's on its own website |
 | `manifest.webmanifest`, `icons/` | The name and icon for a phone's home screen |
+| `fonts/` | Fredoka, the round font. It's free to use, and its license is in there |
 | `data/` | All the food |
 | `tools/` | Scripts that make the files in `data/` |
 
 Start with `app.js`, then `sheets.js`. Each page is one function, like `drawDiary` and `drawProgress`. The page switches from the phone look to the website look when the window is at least 900 pixels wide.
+
+## How it picks your calories
+
+`plan.js` works out what your body burns with the Mifflin-St Jeor formula and how active you are. A bulk adds enough to gain 0.25% or 0.5% of your weight a week. A cut takes off enough to lose about half a pound or 1 pound a week. It never goes under 1,500 calories, won't set a target below a healthy weight for your height, and only lets people under 18 maintain.
+
+To see the first-time questions again, go to More and press Change.
 
 ## Add new UMich dishes
 
