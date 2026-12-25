@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mcal</title>
+<meta name="claude:search" content="A calorie and macro tracker with a food diary. A person searches dining hall dishes, fountain drinks, ice cream, everyday foods and brand names, picks how much of each part they ate, adds them to breakfast, lunch, dinner or snacks, browses dining hall menus, sets goals and sees their week. Light blue background with white cards. Also known as a food log, nutrition tracker or MyFitnessPal-style app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e4eefc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17202f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="side">
+  <a class="logo" href="#diary">mcal</a>
+  <nav aria-label="Main">
+    <a href="#diary"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Today</a>
+    <a href="#dining"><svg viewBox="0 0 24 24"><path d="M6 3v6a3 3 0 0 0 6 0V3M9 3v18M18 21V3c-3 1-4 5-4 10h4"/></svg>Dining</a>
+    <button class="plus" data-add="" aria-label="Log food"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Log food</span></button>
+    <a href="#progress"><svg viewBox="0 0 24 24"><path d="M4 20v-6h4v6zM10 20V9h4v11zM16 20V4h4v16z"/></svg>Progress</a>
+    <a href="#goals"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</a>
+  </nav>
+</header>
+<main id="page"><p class="wait">Opening your diary…</p></main>
+<dialog id="sheet" aria-label="Food"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

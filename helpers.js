@@ -1,0 +1,113 @@
+// helpers.js = little tools the other files share
+import * as store from "./store.js";
+import { data, dayKey, addDays } from "./store.js";
+import { NUTRIENTS } from "./foods.js";
+
+export const MEALS = ["Breakfast", "Lunch", "Dinner", "Snacks"];
+// what the FDA uses on nutrition labels. u get these till u set ur own
+const START_GOALS = { kcal: 2000, protein: 50, carbs: 275, fat: 78 };
+
+export const $ = (id) => document.getElementById(id);
+export const page = $("page"), sheet = $("sheet");
+
+// what the app is showing right now
+export const view = { day: dayKey(), hall: "", menuDay: dayKey(), menuTab: "", days: 7, showLeft: false, foodsReady: false };
+
+// little line drawings. each one is just the path part of an svg
+const ICONS = {
+  Breakfast: '<path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M5 21h11M9 3v2M12 3v2"/>',
+  Lunch: '<path d="M4 10a8 6 0 0 1 16 0zM3 13.5c2 0 2 1.5 4.5 1.5s2.5-1.5 4.5-1.5 2 1.5 4.5 1.5 2.5-1.5 4.5-1.5M4 18h16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/>',
+  Dinner: '<path d="M3 12h18a9 8 0 0 1-6 7.5V21H9v-1.5A9 8 0 0 1 3 12zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/>',
+  Snacks: '<path d="M12 8c-2-2-7-1.5-7 4 0 5 3 9 5 9 1 0 1-.5 2-.5s1 .5 2 .5c2 0 5-4 5-9 0-5.5-5-6-7-4zM12 8c0-2 1-4 3-5"/>',
+  "Build your own": '<path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  "Fountain drinks": '<path d="M6 8h12l-1.5 13h-9zM5 8h14M12 8l1.5-5H17M7 13h10"/>',
+  "Juice and milk": '<path d="M8 3h8v4l2 4v10H6V11l2-4zM8 7h8M6 14h12"/>',
+  "Coffee and hot drinks": '<path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M5 21h11M9 3v2M12 3v2"/>',
+  "Ice cream": '<path d="M7 11a5 5 0 1 1 10 0M6 11h12l-6 11zM9 11l4.5 8M15 11l-4.5 8"/>',
+  quick: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+  make: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  menu: '<path d="M6 3v6a3 3 0 0 0 6 0V3M9 3v18M18 21V3c-3 1-4 5-4 10h4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  dots: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>',
+  next: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M6 9l6 6 6-6"/>', swap: '<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', copy: '<path d="M8 8h12v12H8zM16 8V4H4v12h4"/>',
+};
+export const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+
+// food names come from other people, so this stops them from messing with the page
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const round = (n) => Math.round(n || 0).toLocaleString();
+export const small = (n) => (n == null ? "?" : n < 10 ? String(Math.round(n * 100) / 100) : round(n));
+// 0.5 -> ½, cuz thats how people say it
+export const nice = (n) => {
+  const whole = Math.floor(n), rest = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[Math.round((n - whole) * 100) / 100];
+  return rest ? (whole || "") + rest : small(n);
+};
+export const goals = () => ({ ...START_GOALS, ...data.settings.goals });
+export const entriesOn = (day) => Object.entries(data.log).filter(([, e]) => e.date === day)
+  .sort((a, b) => a[1].at - b[1].at);
+
+export function addUp(entries) {
+  const total = Object.fromEntries(NUTRIENTS.map(([k]) => [k, 0]));
+  for (const [, e] of entries) for (const [k] of NUTRIENTS) total[k] += (e.each[k] || 0) * e.qty;
+  return total;
+}
+
+export const toDate = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); };
+export const dateText = (key, how) => toDate(key).toLocaleDateString("en-US", how);
+export function dayName(key) {
+  const today = dayKey();
+  if (key === today) return "Today";
+  if (key === addDays(today, -1)) return "Yesterday";
+  if (key === addDays(today, 1)) return "Tomorrow";
+  return dateText(key, { weekday: "short", month: "short", day: "numeric" });
+}
+
+// guess which meal ur logging from the time
+export function mealNow() {
+  const h = new Date().getHours();
+  return h < 11 ? "Breakfast" : h < 16 ? "Lunch" : h < 22 ? "Dinner" : "Snacks";
+}
+
+let toastTimer;
+export function toast(text, undo) {
+  const box = $("toast");
+  (sheet.open ? sheet : document.body).append(box);   // when the pop up is open, stuff behind it cant be clicked
+  box.innerHTML = `<span>${esc(text)}</span>` + (undo ? "<button>Undo</button>" : "");
+  box.className = "on";
+  if (undo) box.querySelector("button").onclick = () => { box.className = ""; save(undo); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.className = ""; }, 5000);
+}
+
+// runs something that saves, and tells u if it didnt work
+export async function save(work) {
+  try { await work(); return true; } catch (e) {
+    console.error(e);
+    toast("That didn't save. Check your connection and try again.");
+    return false;
+  }
+}
+
+// ---------- the pop up sheet ----------
+
+export function openSheet(html, size = "") {
+  document.body.append($("toast"));   // so it doesnt get erased
+  sheet.innerHTML = html;
+  sheet.className = size;
+  if (!sheet.open) sheet.showModal();
+  sheet.querySelector(".bar").focus({ preventScroll: true });
+  sheet.scrollTop = 0;
+  if ($("toast").className) sheet.append($("toast"));
+}
+export const closeSheet = () => sheet.close();
+sheet.addEventListener("close", () => document.body.append($("toast")));
+sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });   // tap outside to close
+
+export const sheetTop = (title, back) => `<div class="bar" tabindex="-1">${back ? `<button class="round" data-back aria-label="Back">${icon("back")}</button>` : "<i></i>"}
+  <h2>${title}</h2><button class="round" data-close aria-label="Close">${icon("close")}</button></div>`;
+
+export const logEntry = async (entry, text = `Added ${entry.name}`) => {
+  const id = store.newId();
+  if (await save(() => store.put("log", id, { at: Date.now(), ...entry }))) toast(text, () => store.remove("log", id));
+};

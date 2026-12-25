@@ -1,0 +1,65 @@
+# mcal app
+
+A calorie tracker with UMich dining hall dishes, everyday foods and brand foods. It's a website that also works like an app on a phone. Nothing to install, just HTML, CSS and JavaScript.
+
+## Run it on your Mac
+
+1. Press Command + Space, type `Terminal`, and press Return.
+2. Paste this and press Return:
+
+   ```
+   cd ~/Downloads/mcal-app && python3 -m http.server 8000
+   ```
+
+   This turns your Mac into a tiny web server. The window will sit there, and that's normal.
+3. Open <http://localhost:8000> in your browser.
+4. When you're done, go back to Terminal and press Control + C.
+
+Double-clicking `index.html` won't work, because browsers block pages opened that way from loading the food files.
+
+If you change some code, save the file and refresh the page to see it.
+
+This copy keeps its own diary in your browser. It doesn't share with the claude.ai version.
+
+## The files
+
+| File | What it does |
+|---|---|
+| `index.html` | The skeleton of the page |
+| `style.css` | Colors, sizes and layout. Change the colors at the top |
+| `app.js` | Draws each page and handles clicks |
+| `sheets.js` | The pop-ups: searching, picking how much you ate, making a food |
+| `helpers.js` | Small tools the other files share, plus the icons |
+| `foods.js` | Loads the foods and does the searching |
+| `store.js` | Saves your diary |
+| `sw.js` | Lets the app open without wifi once it's on its own website |
+| `manifest.webmanifest`, `icons/` | The name and icon for a phone's home screen |
+| `data/` | All the food |
+| `tools/` | Scripts that make the files in `data/` |
+
+Start with `app.js`, then `sheets.js`. Each page is one function: `drawDiary`, `drawDining`, `drawProgress`, `drawGoals`.
+
+## Add new UMich dishes
+
+After you run the scraper, paste this in Terminal:
+
+```
+cd ~/Downloads/mcal-app && python3 tools/build_umich.py ~/Downloads/mcal-scraper/dishes.db
+```
+
+To add a drink, an ice cream flavor or a build-your-own meal, edit the lists in `tools/build_always.py` and run:
+
+```
+cd ~/Downloads/mcal-app && python3 tools/build_always.py
+```
+
+## How it knows how much of a dish is chicken
+
+UMich only gives numbers for the whole dish, but it lists the ingredients with the heaviest first. `tools/split_dish.py` tries different amounts of each ingredient until the calories, protein, carbs and fat match UMich's totals. That works for 187 of the 863 dishes. Most of those are estimates. For things UMich also serves on their own, like a burger patty and a bun, it uses UMich's real numbers.
+
+## Where the food comes from
+
+- **UMich dishes:** MyNutrition, through the scraper. The numbers are approximate.
+- **Always there:** fountain drinks, ice cream and build-your-own meals. UMich doesn't list most of these on its menus, so they're copied from the other sources, and your hall might not have every one.
+- **Everyday foods:** USDA National Nutrient Database, release 28. It's from 2015, so the restaurant items are dated.
+- **Brand foods:** [Open Food Facts](https://world.openfoodfacts.org), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Volunteers type these in. Products where the calories don't match the protein, carbs and fat are left out. If you publish the app, keep the credit on the More page.
