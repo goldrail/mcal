@@ -1,15 +1,18 @@
 // app.js = the pages u see: today, dining, progress and more
 //
 // how it works: theres one draw function for each page. when something changes we just
-// draw that page again. the pop ups (searching, picking how much u ate) are in sheets.js
+// draw that page again. the pop ups are in sheets.js, the dining menus are in menu.js, and the
+// website's version of the today page is in web.js
 import * as store from "./store.js";
 import { data, dayKey, addDays } from "./store.js";
 import * as foods from "./foods.js";
 import { NUTRIENTS } from "./foods.js";
 import { $, page, sheet, view, MEALS, icon, esc, round, small, nice, goals, entriesOn, addUp, toDate, dateText, dayName,
-  mealNow, toast, save, closeSheet } from "./helpers.js";
+  toast, save, closeSheet, isWeb, onResize } from "./helpers.js";
 import * as sheets from "./sheets.js";
 import { finder } from "./sheets.js";
+import { drawMenu, menuMeal, MENU_CLICKS } from "./menu.js";
+import { drawWebToday } from "./web.js";
 
 // ---------- today ----------
 
@@ -17,6 +20,7 @@ const MACROS = [["carbs", "Carbs"], ["fat", "Fat"], ["protein", "Protein"]];
 const bar = (now, goal, color = "") => `<div class="track"><i class="${color}" style="width:${Math.min(now / goal, 1) * 100}%"></i></div>`;
 
 function drawDiary() {
+  if (isWeb()) return drawWebToday(goDay);
   const list = entriesOn(view.day), total = addUp(list), goal = goals(), left = goal.kcal - total.kcal;
   const logged = new Set(Object.values(data.log).map((e) => e.date));
   const sunday = addDays(view.day, -toDate(view.day).getDay());
@@ -45,7 +49,7 @@ function drawDiary() {
       const mine = list.filter(([, e]) => e.meal === meal);
       return `<div class="card meal"><div class="meal-top">${icon(meal)}<h3>${meal}${mine.length ? `<small>${round(addUp(mine).kcal)} cal</small>` : ""}</h3>
         <button class="round" data-meal="${meal}" aria-label="More for ${meal.toLowerCase()}">${icon("dots")}</button><button class="soft" data-add="${meal}" aria-label="Log ${meal.toLowerCase()}">Log</button></div>
-        ${mine.length ? `<ul>${mine.map(([id, e]) => `<li><button data-entry="${esc(id)}"><span>${esc(e.name)}
+        ${mine.length ? `<ul>${mine.map(([id, e]) => `<li><button data-entry="${esc(id)}"><span>${esc(e.name)}${sheets.tag(e.food)}
           <small>${esc([amount(e), e.note, e.brand].filter(Boolean).join(", "))}</small></span><b>${round(e.each.kcal * e.qty)}</b></button></li>`).join("")}</ul>` : ""}</div>`;
     }).join("")}</section></div>`;
   $("day-pick").onchange = (e) => e.target.value && goDay(e.target.value);
@@ -60,46 +64,6 @@ function goDay(day) {
   draw();
   save(() => store.loadDay(day)).then(() => store.loadDay(addDays(day, -1))).catch(console.error);
 }
-
-// ---------- dining halls ----------
-
-const REAL_MEALS = ["Breakfast", "Brunch", "Lunch", "Dinner"];
-const ALL_DAY = "Always there";
-
-function drawDining() {
-  if (!view.foodsReady) { page.innerHTML = '<p class="wait">Loading menus…</p>'; return; }
-  const halls = [...new Set(foods.menus.map((m) => m[1]))].sort();
-  if (!halls.includes(view.hall)) view.hall = halls.includes(data.settings.hall) ? data.settings.hall : halls[0];
-  const here = foods.menus.filter((m) => m[1] === view.hall);
-  const meals = here.filter((m) => m[0] === view.menuDay && REAL_MEALS.includes(m[2]))
-    .sort((a, b) => REAL_MEALS.indexOf(a[2]) - REAL_MEALS.indexOf(b[2]));
-  // salad bar and stuff is always out, so just use the newest list we have
-  const bars = [...new Map(here.filter((m) => !REAL_MEALS.includes(m[2])).map((m) => [m[2], m])).values()];
-  const days = [...new Set(here.filter((m) => REAL_MEALS.includes(m[2])).map((m) => m[0]))].sort().filter((d) => d >= dayKey() || d === view.menuDay);
-  const shownDays = days.includes(view.menuDay) ? days : [view.menuDay, ...days].sort();
-  const tabs = [...meals.map((m) => m[2]), ALL_DAY];
-  if (!tabs.includes(view.menuTab)) view.menuTab = tabs.includes(mealNow()) ? mealNow() : tabs[0];
-  const dishes = (ids) => `<ul class="card foods">${ids.map((i) => sheets.foodRow(foods.toFood(foods.umich[i]))).join("")}</ul>`;
-  const fold = (name, inside, ic) => `<details class="card fold"><summary>${icon(ic)}${esc(name)}</summary>${inside}</details>`;
-  const meal = meals.find((m) => m[2] === view.menuTab);
-
-  page.innerHTML = `<div class="top"><h1>Dining</h1><label class="pick"><select id="hall" aria-label="Dining hall">${halls.map((h) => `<option ${h === view.hall ? "selected" : ""}>${esc(h)}</option>`).join("")}</select>${icon("down")}</label></div>
-    <div class="dates">${shownDays.map((d) => `<button data-menuday="${d}" ${d === view.menuDay ? 'aria-current="date"' : ""}><span>${d === dayKey() ? "Today" : dateText(d, { weekday: "short" })}</span><b>${toDate(d).getDate()}</b></button>`).join("")}</div>
-    <div class="chips tabs">${tabs.map((t) => `<button data-tab="${t}" aria-pressed="${t === view.menuTab}">${t}</button>`).join("")}</div>
-    ${meals.length ? "" : `<p class="card text">${days.some((d) => d !== view.menuDay) ? `No menu saved for ${esc(view.hall)} on this day.`
-      : `UMich had no daily meals posted for ${esc(view.hall)} when we last checked (${dateText(bars[0]?.[0] || dayKey(), { month: "long", day: "numeric" })}). That's normal during breaks.`}</p>`}
-    <div class="stations">${meal ? meal[3].map(([station, ids]) => `<section><h2>${esc(station)}</h2>${dishes(ids)}</section>`).join("")
-      : foods.always.map(([name, ids]) => fold(name, `<ul class="foods">${ids.map((id) => sheets.foodRow(foods.findFood(id, {}))).join("")}</ul>`, name)).join("")
-        + bars.map((m) => fold(m[2], `<ul class="foods">${m[3].flatMap(([, ids]) => ids).map((i) => sheets.foodRow(foods.toFood(foods.umich[i]))).join("")}</ul>`, "menu")).join("")}</div>
-    ${meal ? "" : `<p class="note">Build your own, drinks and ice cream: ${sheets.ALWAYS_NOTE}</p>`}`;
-  $("hall").onchange = (e) => {
-    view.hall = e.target.value; drawDining();
-    save(() => store.saveSettings({ ...data.settings, hall: view.hall }));
-  };
-  page.querySelector(".dates [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
-}
-// brunch counts as lunch in the diary
-const menuMeal = () => (view.menuTab === "Brunch" ? "Lunch" : MEALS.includes(view.menuTab) ? view.menuTab : mealNow());
 
 // ---------- progress ----------
 
@@ -169,7 +133,7 @@ function drawGoals() {
     <h2>About</h2>
     <div class="card text">
       <p>${store.place === "account" ? "Your diary is saved to your Claude account, so it matches on every device you sign in on. Only you can see it." : "Your diary is saved on this device only."}</p>
-      <p>UMich dishes come from MyNutrition. Everyday foods come from the USDA. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
+      <p>UMich dishes come from MyNutrition. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
       <p>If counting starts to feel stressful, take a break from it. University Health and Counseling at UMich has dietitians and counselors who can help.</p>
       <p>mcal is a student project and isn't run by the University of Michigan.</p>
       ${store.place === "device" && !window.claude ? '<div class="row"><button class="soft" data-backup>Download a backup</button><label class="soft">Load a backup<input type="file" id="restore" accept=".json" hidden></label></div>' : ""}
@@ -223,10 +187,14 @@ const CLICKS = {
     if (!inSheet) { finder.meal = menuMeal(); view.day = view.menuDay; }   // from the dining page
     sheets.openFood(foods.findFood(d.food, data.foods), { back: inSheet });
   },
-  quick(d, b) {
-    if (sheet.contains(b)) sheets.quickLog(d.quick, view.day, finder.meal, b);
-    else sheets.quickLog(d.quick, view.menuDay, menuMeal(), b);
-  },
+  nudge: (d) => sheets.nudge(d.nudge, Number(d.by)),
+  drop: (d) => sheets.dropEntry(d.drop),
+  again: (d) => sheets.logAgain(d.again),
+  savemeal: (d) => sheets.openSaveMeal(d.savemeal),
+  usemeal: (d) => sheets.useMeal(d.usemeal),
+  dropmeal: (d) => sheets.dropMeal(d.dropmeal),
+  last: (d) => sheets.changeOpen(d),
+  ...MENU_CLICKS,
   source(d) { finder.source = d.source; finder.group = ""; sheets.drawHits(); },
   group: (d) => sheets.openGroup(d.group),
   make: () => sheets.openMaker(),
@@ -243,8 +211,6 @@ const CLICKS = {
   forget: () => sheets.forgetOpen(),
   day: (d) => goDay(d.day),
   swap() { view.showLeft = !view.showLeft; drawDiary(); },
-  menuday(d) { view.menuDay = d.menuday; drawDining(); },
-  tab(d) { view.menuTab = d.tab; drawDining(); },
   days(d) { view.days = Number(d.days); drawProgress(); },
   weight(d) {
     const old = data.weights[d.weight];
@@ -258,14 +224,22 @@ const CLICKS = {
   },
 };
 document.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+  const b = e.target.closest("button, tr[data-food]");   // on the website u can click the whole row
   const what = b && Object.keys(CLICKS).find((k) => k in b.dataset);
   if (what) CLICKS[what](b.dataset, b);
 });
 
+// keyboard shortcuts for the website
+document.addEventListener("keydown", (e) => {
+  if (sheet.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("input, select, textarea")) return;
+  if (e.key === "/") { e.preventDefault(); sheets.openFinder(""); }
+  if (pageName() === "diary" && e.key === "ArrowLeft") goDay(addDays(view.day, -1));
+  if (pageName() === "diary" && e.key === "ArrowRight") goDay(addDays(view.day, 1));
+});
+
 // ---------- start ----------
 
-const PAGES = { diary: drawDiary, dining: drawDining, progress: drawProgress, goals: drawGoals };
+const PAGES = { diary: drawDiary, dining: drawMenu, progress: drawProgress, goals: drawGoals };
 const pageName = () => (PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "diary");
 
 function draw() {
@@ -275,12 +249,14 @@ function draw() {
   });
   PAGES[pageName()]();
 }
+onResize(draw);
 
 // when the data changes (like ur phone added something), draw again. but not if ur
 // in the middle of typing in a box, cuz that would erase it
 function dataChanged() {
   if (page.contains(document.activeElement) && document.activeElement.matches("input:not([type=date])")
     && pageName() === "goals") return;
+  if (document.activeElement?.id === "menu-find") return;
   const keep = $("weight")?.value;
   draw();
   if (keep && $("weight") && !data.weights[dayKey()]) $("weight").value = keep;

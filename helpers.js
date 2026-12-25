@@ -11,7 +11,12 @@ export const $ = (id) => document.getElementById(id);
 export const page = $("page"), sheet = $("sheet");
 
 // what the app is showing right now
-export const view = { day: dayKey(), hall: "", menuDay: dayKey(), menuTab: "", days: 7, showLeft: false, foodsReady: false };
+export const view = { day: dayKey(), hall: "", menuDay: dayKey(), menuTab: "", menuText: "", days: 7, showLeft: false, foodsReady: false };
+
+// the website and the phone app look different. this says which one ur on
+const big = matchMedia("(min-width: 900px)");
+export const isWeb = () => big.matches;
+export const onResize = (work) => big.addEventListener("change", work);
 
 // little line drawings. each one is just the path part of an svg
 const ICONS = {
@@ -30,6 +35,8 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   dots: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>',
   next: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M6 9l6 6 6-6"/>', swap: '<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
+  pin: '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.2"/>', save: '<path d="M6 4h12v17l-6-4-6 4z"/>',
+  filter: '<path d="M4 7h16M7 12h10M10 17h4"/>', again: '<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', copy: '<path d="M8 8h12v12H8zM16 8V4H4v12h4"/>',
 };
 export const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;

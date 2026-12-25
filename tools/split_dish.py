@@ -261,7 +261,7 @@ def split(name, ingredients, numbers, usda):
 def load_rows(folder):
     """every food we have, so u can look one up by its id"""
     rows = {}
-    for name in ["umich", "everyday", "brands", "brands-more"]:
+    for name in ["umich", "everyday", "brands", "brands-more", "brands-extra"]:
         for row in json.loads((folder / f"{name}.json").read_text(encoding="utf-8")):
             rows[row[0]] = row
     return rows

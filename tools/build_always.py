@@ -156,6 +156,10 @@ PIECES = {
     "creamer": ("sauce", "Vanilla creamer (1 tbsp)", "u:coffee-mate-french-vanilla-creamer-tablespoon", 15),
     "half": ("sauce", "Half and half (1 oz)", "u:half-half-ounce", 28),
     "milk": ("sauce", "2% milk (1/2 cup)", "g:01079", 122),
+    "tortilla chips": ("carbs", "Tortilla chips (1 oz)", "u:tortilla-chips-1-oz-serving", 28),
+    "oatmeal": ("carbs", "Oatmeal (1 cup)", "g:08121", 234),
+    "soy sauce": ("sauce", "Soy sauce (1 tbsp)", "g:16123", 16),
+    "teriyaki": ("sauce", "Teriyaki (1 oz)", "u:teriyaki-sauce-ounce", 28),
     "coffee": ("carbs", "Coffee (8 oz)", "g:14209", 237),
     "marinara": ("sauce", "Marinara (1/2 cup)", "u:marinara-sauce-1-2-cup", 113),
     "alfredo": ("sauce", "Alfredo (1/4 cup)", "u:alfredo-sauce-1-4-cup", 85),
@@ -182,6 +186,14 @@ BUILDS = [
     ("Deli sandwich, built your way", "sub turkey ham roast beef tuna", {
         "turkey": 1, "ham": 0, "roast beef": 0, "tuna": 0, "bacon": 0, "wheat": 2, "white": 0, "cheddar": 1, "lettuce": 1, "tomato": 1,
         "onion": 0, "avocado": 0, "mayo": 1, "mustard": 0}),
+    ("Breakfast sandwich", "egg bagel bacon", {
+        "egg": 1, "bacon": 0, "ham": 0, "bagel": 0, "bun": 0, "wheat": 2, "avocado": 0, "tomato": 0, "american": 1, "cheddar": 0, "ketchup": 0, "hot sauce": 0}),
+    ("Quesadilla", "tortilla cheese", {"chicken": 0, "taco beef": 0, "beans": 0, "tortilla": 2, "peppers": 0, "shredded": 3, "salsa": 0, "guac": 0, "sour cream": 0}),
+    ("Nachos", "chips tortilla", {"taco beef": 0, "chicken": 0, "beans": 1, "tortilla chips": 2, "salsa": 1, "guac": 0, "cheese sauce": 1, "shredded": 0, "sour cream": 0}),
+    ("Stir fry, built your way", "rice wok asian", {
+        "chicken": 1, "tofu": 0, "egg": 0, "rice": 2, "brown rice": 0, "peppers": 2, "mushrooms": 1, "carrots": 1, "spinach": 0, "soy sauce": 1, "teriyaki": 0, "oil": 2}),
+    ("Oatmeal bowl", "oats porridge breakfast", {
+        "peanut butter": 0, "oatmeal": 1, "granola": 0, "banana": 0, "berries": 0, "milk": 0, "butter": 0, "honey": 0, "sugar": 1, "chips": 0}),
     ("Grilled cheese", "sandwich", {"white": 2, "american": 2, "cheddar": 0, "ham": 0, "bacon": 0, "tomato": 0, "butter": 2}),
     ("Peanut butter and jelly", "pbj pb&j sandwich", {"peanut butter": 1, "white": 2, "wheat": 0, "banana": 0, "jelly": 1, "honey": 0}),
     ("Tacos, built your way", "taco soft crunchy", {

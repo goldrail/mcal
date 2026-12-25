@@ -7,11 +7,11 @@
 //
 // the rest of the app doesnt care which one its using, it just calls put() and remove()
 
-const LISTS = ["log", "foods", "favs", "weights"];
+const LISTS = ["log", "foods", "favs", "weights", "meals"];
 const BOX = "mcal-v1";
 const DAYS_LOADED = 70;
 
-export const data = { log: {}, foods: {}, favs: {}, weights: {}, settings: {} };
+export const data = { log: {}, foods: {}, favs: {}, weights: {}, meals: {}, settings: {} };
 export let place = "loading";   // turns into "account" or "device"
 
 let changed = () => {};

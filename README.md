@@ -27,7 +27,9 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 |---|---|
 | `index.html` | The skeleton of the page |
 | `style.css` | Colors, sizes and layout. Change the colors at the top |
-| `app.js` | Draws each page and handles clicks |
+| `app.js` | Draws the phone pages and handles clicks |
+| `web.js` | The Today page on a computer, which looks different from the phone one |
+| `menu.js` | The dining hall menus, with the filters and sorting |
 | `sheets.js` | The pop-ups: searching, picking how much you ate, making a food |
 | `helpers.js` | Small tools the other files share, plus the icons |
 | `foods.js` | Loads the foods and does the searching |
@@ -37,7 +39,7 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `data/` | All the food |
 | `tools/` | Scripts that make the files in `data/` |
 
-Start with `app.js`, then `sheets.js`. Each page is one function: `drawDiary`, `drawDining`, `drawProgress`, `drawGoals`.
+Start with `app.js`, then `sheets.js`. Each page is one function, like `drawDiary` and `drawProgress`. The page switches from the phone look to the website look when the window is at least 900 pixels wide.
 
 ## Add new UMich dishes
 
@@ -61,5 +63,6 @@ UMich only gives numbers for the whole dish, but it lists the ingredients with t
 
 - **UMich dishes:** MyNutrition, through the scraper. The numbers are approximate.
 - **Always there:** fountain drinks, ice cream and build-your-own meals. UMich doesn't list most of these on its menus, so they're copied from the other sources, and your hall might not have every one.
-- **Everyday foods:** USDA National Nutrient Database, release 28. It's from 2015, so the restaurant items are dated.
+- **Everyday foods:** USDA National Nutrient Database, release 28. It's from 2015, so its restaurant items are dated. Cooked meals like burrito bowls and pho come from the USDA's FNDDS 2019-2020.
+- **Restaurants:** [Snackly's US restaurant dataset](https://caloaiapp.com/coach-score-index), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with rows that don't add up left out. More fast food (2018) and Starbucks drinks (2021) come from [TidyTuesday](https://github.com/rfordatascience/tidytuesday). The app says when a number is old or unchecked. Keep this credit too.
 - **Brand foods:** [Open Food Facts](https://world.openfoodfacts.org), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Volunteers type these in. Products where the calories don't match the protein, carbs and fat are left out. If you publish the app, keep the credit on the More page.

@@ -19,7 +19,8 @@ from pathlib import Path
 from build_umich import DATA, write_rows
 
 FIRST_BATCH = 8000   # the most scanned foods, the app loads these right away
-MOST = 60000         # the rest load in the background
+SECOND_BATCH = 60000
+MOST = 120000        # the rest load in the background, in 2 pieces
 
 
 # the USDA short file only has 2 sizes per food and leaves out obvious ones like
@@ -155,7 +156,8 @@ def add_brand(row, found):
 def save_brands(found):
     best = [row for _, row in sorted(found.values(), key=lambda x: (-x[0], x[1][0]))][:MOST]
     write_rows(DATA / "brands.json", best[:FIRST_BATCH])
-    write_rows(DATA / "brands-more.json", best[FIRST_BATCH:])
+    write_rows(DATA / "brands-more.json", best[FIRST_BATCH:SECOND_BATCH])
+    write_rows(DATA / "brands-extra.json", best[SECOND_BATCH:])
     print(f"saved {len(best)} brand foods out of {len(found)}")
 
 

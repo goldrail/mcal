@@ -7,9 +7,9 @@ export const NUTRIENTS = [
   ["kcal", "Calories", ""], ["protein", "Protein", "g"], ["carbs", "Carbs", "g"], ["fat", "Fat", "g"],
   ["fiber", "Fiber", "g"], ["sugar", "Sugar", "g"], ["sodium", "Sodium", "mg"], ["sat", "Saturated fat", "g"],
 ];
-export const SOURCES = { u: "UMich dining", a: "Always there", g: "Everyday foods", b: "Brands", c: "My foods" };
+export const SOURCES = { u: "UMich dining halls", a: "Always there", r: "Restaurants", g: "Everyday foods", b: "Brands", c: "My foods" };
 
-const groups = { u: [], a: [], g: [], b: [] };   // each one is a list of {row, text}
+const groups = { u: [], a: [], r: [], g: [], b: [] };   // each one is a list of {row, text}
 const byId = new Map();
 export let menus = [];
 export let umich = [];
@@ -40,10 +40,41 @@ export async function loadFoods(onMore) {
   umich = u; menus = m;
   always = a[1]; extras = a[2];
   addRows(u); addRows(a[0]); addRows(g); addRows(b);
-  // the big file comes after, so the app opens fast
-  getJson("brands-more.json").then(addRows).catch(console.error)
-    .finally(() => { brandsLoading = false; onMore(); });
+  // the big files come after, 1 at a time, so the app opens fast
+  (async () => {
+    for (const file of ["restaurants.json", "survey.json", "brands-more.json", "brands-extra.json"]) {
+      await getJson(file).then(addRows).catch(console.error);
+      onMore();
+    }
+    brandsLoading = false;
+    onMore();
+  })();
 }
+
+// which dining halls have a dish, and when. gives back {halls, text} or null
+let places = null;
+export function where(id, today) {
+  if (!places) {
+    places = new Map();
+    for (const [date, hall, meal, stations] of menus) for (const [, dishes] of stations) for (const i of dishes) {
+      const key = umich[i][0];
+      if (!places.has(key)) places.set(key, []);
+      places.get(key).push({ date, hall, meal });
+    }
+  }
+  const all = places.get(id);
+  if (!all) return null;
+  const barHalls = [...new Set(all.filter((p) => !REAL_MEALS.includes(p.meal)).map((p) => p.hall))];
+  if (barHalls.length) return { halls: barHalls, text: `${hallText(barHalls)}, always out` };
+  const next = all.find((p) => p.date >= today);
+  if (!next) return null;
+  const halls = [...new Set(all.filter((p) => p.date === next.date).map((p) => p.hall))];
+  const [y, m, d] = next.date.split("-").map(Number);
+  const day = next.date === today ? "today" : new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  return { halls, text: `${hallText(halls)}, ${day} at ${next.meal.toLowerCase()}` };
+}
+export const REAL_MEALS = ["Breakfast", "Brunch", "Lunch", "Dinner"];
+export const hallText = (halls) => (halls.length < 3 ? halls.join(" and ") : `${halls[0]} and ${halls.length - 1} more`);
 
 export function toFood(row) {
   const [id, name, brand, per] = row;
@@ -56,7 +87,7 @@ export function toFood(row) {
     // parts = how much of it is chicken, how much is rice, etc. each one is
     // [group, name, the 8 numbers, how many it starts with]
     parts: (row[16] || []).map((p) => ({ group: p[0], name: p[1], n: p.slice(2, 10), start: p[10] ?? 1 })),
-    build: row[15] === "build", exact: !!row[17] };
+    build: row[15] === "build", exact: !!row[17], from: id[0] === "r" ? row[14] : "" };
 }
 
 export const findFood = (id, mine) => {
@@ -84,6 +115,7 @@ function searchGroup(items, words, max) {
     }
     score += name.length / 6;                               // short names are usually the basic version
     if (row[0][0] === "g") score += [6, 0, -12][row[14]];   // 2 = basic stuff like a normal banana
+    if (row[0][0] === "r" && row[14] === "official") score -= 1;
     if (row[0][0] === "b") score += Math.min(i / 700, 12);  // brands are already sorted by popular
     hits.push([score, row]);
   });
@@ -102,9 +134,12 @@ export function search(query, mine, source, max) {
   if (!words.length) return {};
   const all = { c: Object.values(mine).map(({ row }) => ({ row, name: plain(row[1]), text: plain(row[1]) + plain(row[2]) })), ...groups };
   const out = {};
-  for (const key of source ? [source] : ["c", "u", "a", "g", "b"]) {
+  for (const key of source ? [source] : ["c", "u", "a", "r", "g", "b"]) {
     const found = searchGroup(all[key], words, max);
     if (found.length) out[key] = found;
   }
+  // "salmon" should show plain salmon first, but "starbucks latte" or "big mac" should show the restaurant first
+  const named = out.r?.some((f) => words.some((w) => plain(f.brand).includes(w)) || plain(f.name).trim() === plain(query).trim()) || /^g:(21|36)\d/.test(out.g?.[0].id);
+  if (out.r && out.g && !named) { const { r, b, ...rest } = out; return { ...rest, r, ...(b && { b }) }; }
   return out;
 }
