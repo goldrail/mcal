@@ -11,7 +11,7 @@ export const $ = (id) => document.getElementById(id);
 export const page = $("page"), sheet = $("sheet");
 
 // what the app is showing right now
-export const view = { day: dayKey(), hall: "", menuDay: dayKey(), menuTab: "", menuText: "", days: 7, showLeft: false, foodsReady: false };
+export const view = { day: dayKey(), hall: "", menuDay: dayKey(), menuTab: "", menuText: "", town: false, place: "", days: 7, showLeft: false, foodsReady: false };
 
 // the website and the phone app look different. this says which one ur on
 const big = matchMedia("(min-width: 900px)");

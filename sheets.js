@@ -35,14 +35,14 @@ export function openFinder(meal, keep) {
 }
 
 // a little label so u can tell its from a umich dining hall
-export const tag = (id) => (id[0] === "u" ? ' <em class="tag">UMich dining</em>' : id[0] === "a" ? ' <em class="tag plain">Dining hall basic</em>' : "");
+export const tag = (id) => (id[0] === "u" ? ' <em class="tag">UMich dining</em>' : id[0] === "a" ? ' <em class="tag plain">Dining hall basic</em>' : id[0] === "l" ? ' <em class="tag plain">Ann Arbor</em>' : "");
 
 const TILE_PICS = { "Build your own": "🍔", "Fountain drinks": "🥤", "Juice and milk": "🥛", "Coffee and hot drinks": "☕", "Ice cream": "🍦", quick: "⚡", make: "✏️", menu: "📋" };
 
 // one line in a list of foods. tap it to pick how much u ate
 export function foodRow(f, place = foods.where(f.id, dayKey())?.text, showTag = true) {
   const u = f.units[0], grams = u.label === "gram", one = foods.forUnit(f, u);
-  const kcal = round(one.kcal * (grams ? 100 : 1));
+  const kcal = f.local === "estimate" ? `about ${round(one.kcal / 10) * 10}` : round(one.kcal * (grams ? 100 : 1));
   return `<li><button class="food" data-food="${esc(f.id)}">${foodPic(f.name)}<span>${esc(f.name)}${showTag ? tag(f.id) : ""}<small>${esc([`${kcal} cal`, grams ? "100 g" : f.build ? "pick what's in it" : u.label, f.brand]
     .filter(Boolean).join(", "))}</small>${place ? `<small class="place">${icon("pin")}${esc(place)}</small>` : ""}</span><i class="add">${icon("plus")}</i></button></li>`;
 }
@@ -63,8 +63,14 @@ export function drawHits() {
     <div class="row"><button class="soft" data-make>Make a food</button><button class="soft" data-quickadd>Quick add calories</button></div>`;
 }
 
-const groupList = (name) => `<div class="head"><h3>${esc(name)}</h3><button class="link" data-group="">Back</button></div>
-  ${list(pick(foods.always.find((g) => g[0] === name)?.[1] || []))}<p class="note">${ALWAYS_NOTE}</p>`;
+function groupList(name) {
+  const place = foods.places.find((p) => p[0] === name);
+  const ids = place ? place[3] : foods.always.find((g) => g[0] === name)?.[1] || [];
+  return `<div class="head"><h3>${esc(name)}</h3><button class="link" data-group="">Back</button></div>
+    ${place ? `<p class="place">${icon("pin")}${esc(place[1])}</p>` : ""}${place ? `<ul class="card foods">${pick(ids).map((f) => foodRow(f, "", false)).join("")}</ul>` : list(pick(ids))}<p class="note">${!place ? ALWAYS_NOTE : name === "Sharetea" ? POSTED_NOTE : LOCAL_NOTE}</p>`;
+}
+export const LOCAL_NOTE = "This place doesn't post nutrition facts, so these are estimates from its menu and usual portions. A real plate could easily be 25% higher or lower.";
+export const POSTED_NOTE = "These are Sharetea's own numbers for a large with 100% sugar. Medium cups, less sugar and toppings are estimates.";
 export const ALWAYS_NOTE = "UMich doesn't post these on its menus, so the numbers are standard ones. Your hall might not have every flavor.";
 
 // before u type anything it shows shortcuts, ur favorites and what u ate lately
@@ -80,12 +86,14 @@ function usuals(only) {
   const tile = (what, ic, name) => `<button ${what}><span class="pic">${TILE_PICS[ic] || "🍽️"}</span><span>${name}</span></button>`;
   const tiles = !only || only === "a" ? `<div class="tiles">${foods.always.map(([name]) => tile(`data-group="${esc(name)}"`, name, esc(name))).join("")}
     ${only ? "" : tile("data-quickadd", "quick", "Quick add calories") + tile("data-make", "make", "Make a food") + tile("data-menus", "menu", "Today's menu")}</div>` : "";
+  const near = !only || only === "l" ? `${only ? "" : '<div class="head"><h3>Around Ann Arbor</h3></div>'}<div class="tiles">${foods.places.map(([name, , pic]) =>
+    `<button data-group="${esc(name)}"><span class="pic">${pic}</span><span>${esc(name)}</span></button>`).join("")}</div>` : "";
   const part = (name, some) => (some.length ? `<div class="head"><h3>${name}</h3></div>${list(some)}` : "");
   const saved = only ? [] : Object.entries(data.meals);
   const meals = saved.length ? `<div class="head"><h3>Saved meals</h3></div><ul class="card foods">${saved.map(([id, m]) => `<li><button class="food" data-usemeal="${esc(id)}">${foodPic(m.items[0]?.name)}<span>${esc(m.name)}
     <small>${round(m.items.reduce((t, e) => t + (e.each.kcal || 0) * e.qty, 0))} cal, ${esc(m.items.map((e) => e.name).join(", "))}</small></span><i class="add">${icon("plus")}</i></button>
     <button class="round" data-dropmeal="${esc(id)}" aria-label="Delete ${esc(m.name)}">${icon("close")}</button></li>`).join("")}</ul>` : "";
-  return tiles + meals + part("Favorites", favs) + part("Recent", recent) || `<p>Type a food to search ${SOURCES[only]}.</p>`;
+  return tiles + meals + part("Favorites", favs) + part("Recent", recent) + near || `<p>Type a food to search ${SOURCES[only]}.</p>`;
 }
 
 export function openGroup(name) { finder.group = name; finder.text = ""; if ($("find")) $("find").value = ""; drawHits(); }
@@ -99,10 +107,10 @@ export function openFood(food, { entryId, entry, back } = {}) {
   if (start < 0) start = 0;
   open = { food, entryId, back, unit: start, last: entryId ? null : lastTime(food), ...amountFrom(food, entry) };
   if (!entry) open.qty = isGrams() ? 100 : 1;
-  const place = foods.where(food.id, dayKey());
+  const place = food.local ? { text: foods.address(food.brand) } : foods.where(food.id, dayKey());
   openSheet(`${sheetTop(entryId ? "Edit food" : "Add food", back)}
     <form id="add-form">
-    <div class="title">${foodPic(food.name)}<h1>${esc(food.name)}</h1><p>${tag(food.id) || esc([food.brand, SOURCES[food.id[0]]].filter(Boolean).join(", "))}</p>
+    <div class="title">${foodPic(food.name)}<h1>${esc(food.name)}</h1><p>${food.local ? `${esc(food.brand)}${food.local === "estimate" ? ' <em class="tag plain">Estimate</em>' : ""}` : tag(food.id) || esc([food.brand, SOURCES[food.id[0]]].filter(Boolean).join(", "))}</p>
       ${place ? `<p class="place">${icon("pin")}${esc(place.text)}</p>` : ""}</div>
     <div class="card totals" id="totals"></div>
     <div class="halves"><div>
@@ -160,6 +168,7 @@ function notes(food) {
     out.push(`Allergens listed: ${food.allergens.join(", ") || "none"}. Check with dining staff if you have an allergy.`);
   }
   if (food.id[0] === "a") out.push(ALWAYS_NOTE);
+  if (food.local) out.push(food.local === "posted" ? POSTED_NOTE : LOCAL_NOTE);
   if (/^g:(21|36)\d/.test(food.id)) out.push("Restaurant numbers here are from about 2015, so the current recipe may differ.");
   if (food.from === "official") out.push(`These come from ${food.brand}'s own nutrition guide.`);
   if (/^20/.test(food.from)) out.push(`These are ${food.brand}'s numbers from ${food.from}, so the current recipe may differ.`);
@@ -179,15 +188,29 @@ const short = (name) => name.replace(/ \(.*\)/, "");
 const lower = (name) => (/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
 
 // buttons like "Just the chicken" so u dont have to tap a bunch of minuses
+// at restaurants u can switch the protein, so "just the ___" goes with whatever u picked
 function shortcuts(food) {
-  const of = (g) => food.parts.filter((p) => p.group === g);
-  const only = (g) => food.parts.map((p) => (p.group === g ? 1 : 0));
-  const meat = of("protein"), carbs = of("carbs"), veg = of("veg"), out = [["All of it", food.parts.map(() => 1)]];
-  if (meat.length && meat.length < food.parts.length) out.push([`Just the ${meat.length === 1 ? lower(meat[0].name) : "protein"}`, only("protein")]);
+  const swapped = food.local && food.parts.some((p, i) => p.group === "protein" && open.parts[i]);
+  const normal = food.parts.map((p, i) => (swapped && p.group === "protein" ? (open.parts[i] ? p.start || 1 : 0) : p.start));
+  const keep = (test) => normal.map((n, i) => (test(food.parts[i].group) ? n : 0));
+  const of = (g) => food.parts.filter((p, i) => p.group === g && normal[i]);
+  const only = (g) => keep((x) => x === g);
+  const meat = of("protein"), carbs = of("carbs"), veg = of("veg"), out = [["All of it", normal]];
+  if (meat.length && meat.length < food.parts.length) out.push([`Just the ${meat.length === 1 ? lower(short(meat[0].name)) : "protein"}`, only("protein")]);
   if (veg.length && veg.length < food.parts.length) out.push([`Just the ${veg.length === 1 ? lower(veg[0].name) : "veggies"}`, only("veg")]);
-  if (carbs.length && carbs.length < food.parts.length) out.push([`No ${carbs.length === 1 ? lower(carbs[0].name) : "carbs"}`, food.parts.map((p) => (p.group === "carbs" ? 0 : 1))]);
-  if (meat.length === 1) out.push([`Double ${lower(meat[0].name)}`, food.parts.map((p) => (p.group === "protein" ? 2 : 1))]);
+  if (carbs.length && carbs.length < food.parts.length) out.push([`No ${carbs.length === 1 ? lower(carbs[0].name) : "carbs"}`, keep((g) => g !== "carbs")]);
+  if (meat.length === 1) out.push([`Double ${lower(short(meat[0].name))}`, normal.map((n, i) => (food.parts[i].group === "protein" ? n * 2 : n))]);
   return out;
+}
+
+// for ann arbor food: pick a different protein, or how sweet ur tea is. this leaves the other parts alone
+function swaps(food) {
+  if (!food.local) return [];
+  const set = (group, count) => open.parts.map((n, i) => (food.parts[i].group === group ? count(food.parts[i], i) : n));
+  if (food.parts.some((p) => p.group === "sugar")) return [100, 70, 50, 30, 0].map((n) => [n ? `${n}% sugar` : "No sugar", set("sugar", () => n / 100)]);
+  const meats = food.parts.filter((p) => p.group === "protein");
+  if (meats.length < 2 || meats.filter((p) => p.start).length > 1) return [];
+  return [...meats.map((m) => [short(m.name), set("protein", (p) => (p === m ? 1 : 0))]), ["No protein", set("protein", () => 0)]];
 }
 
 function drawParts() {
@@ -197,19 +220,23 @@ function drawParts() {
   const line = (key, name, n, count, each) => `<div class="line ${count ? "" : "off"}"><span>${esc(name)}<small>${round(n)} cal${each}</small></span>
     ${stepper(key, `<output>${count ? nice(count) : "None"}</output>`)}</div>`;
   const chip = (key, name) => `<button type="button" data-step="${key}" data-by="1">${icon("plus")}${esc(short(name))}</button>`;
-  const shown = food.parts.map((p, i) => ({ p, i })).filter(({ p, i }) => p.start || parts[i]);
+  const shown = food.parts.map((p, i) => ({ p, i })).filter(({ p, i }) => p.group !== "sugar" && (p.start || parts[i]));
   const hidden = food.parts.map((p, i) => ({ p, i })).filter(({ p, i }) => !p.start && !parts[i]);
   const mine = foods.extras.filter(([key]) => extras[key]);
   let html = "";
   if (food.parts.length) {
     const same = (a) => a.every((n, i) => n === parts[i]);
-    html += `<div class="head"><h3>${food.build ? "What's in it" : "Which parts did you eat?"}</h3></div>
-      ${food.build ? "" : `<div class="chips">${shortcuts(food).map(([name, set], i) => `<button type="button" data-short="${i}" aria-pressed="${same(set)}">${esc(name)}</button>`).join("")}</div>`}
+    const swap = swaps(food), sweet = food.parts.some((p) => p.group === "sugar");
+    if (swap.length) html += `<div class="head"><h3>${sweet ? "How sweet?" : "Which protein?"}</h3></div>
+      <div class="chips">${swap.map(([name, set], i) => `<button type="button" data-choose="${i}" aria-pressed="${same(set)}">${esc(name)}</button>`).join("")}</div>`;
+    const drink = food.parts.some((p) => p.group === "base");
+    html += `<div class="head"><h3>${drink ? "What's in it" : food.build ? "What's in it" : "Which parts did you eat?"}</h3></div>
+      ${food.build || drink ? "" : `<div class="chips">${shortcuts(food).map(([name, set], i) => `<button type="button" data-short="${i}" aria-pressed="${same(set)}">${esc(name)}</button>`).join("")}</div>`}
       <div class="card lines">${shown.map(({ p, i }) => line("p" + i, p.name, p.n[0] * scale(), parts[i], food.build ? " each" : "")).join("")}</div>
-      ${food.build ? `<div class="chips wrap" aria-label="Add to it">${hidden.map(({ p, i }) => chip("p" + i, p.name)).join("")}</div>`
+      ${food.build || food.local ? `<div class="chips wrap" aria-label="Add to it">${hidden.filter(({ p }) => p.group !== "sugar").map(({ p, i }) => chip("p" + i, p.name)).join("")}</div>`
         : `<p class="note">${food.exact ? "UMich serves these on their own too, so these are its real numbers." : "UMich only gives numbers for the whole dish. These are estimates based on its ingredient list."}</p>`}`;
   }
-  if (!food.build) {
+  if (!food.build && !food.parts.some((p) => p.group === "base")) {   // nobody puts a beef patty in boba
     html += `<div class="head"><h3>Add extras</h3></div>
       ${mine.length ? `<div class="card lines">${mine.map(([key, , name, kcal]) => line("x" + key, name, kcal, extras[key], " each")).join("")}</div>` : ""}
       <div class="chips wrap">${foods.extras.filter(([key]) => !extras[key]).slice(0, open.showExtras ? 99 : 7).map(([key, , name]) => chip("x" + key, name)).join("")}
@@ -258,6 +285,7 @@ export function changeOpen(d) {
   if (d.ate) { open.qty = Number(d.ate); $("qty").value = small(open.qty); return drawNumbers(); }
   if ("last" in d) { Object.assign(open, amountFrom(open.food, open.last.entry), { unit: open.last.unit }); return drawParts(); }
   if ("extras" in d) { open.showExtras = true; return drawParts(); }
+  if (d.choose) { open.parts = swaps(open.food)[d.choose][1]; return drawParts(); }
   if (d.short) { open.parts = shortcuts(open.food)[d.short][1]; return drawParts(); }
   const by = Number(d.by), id = d.step.slice(1);
   if (d.step === "qty") {
@@ -281,7 +309,8 @@ function describe() {
   const amount = (n, name) => `${n === 1 ? "" : nice(n) + "× "}${lower(short(name))}`;
   if (changed.length && !food.build && left.length === 1 && food.parts.length > 2) out.push(`just the ${amount(parts[food.parts.indexOf(left[0])], left[0].name)}`);
   else food.parts.forEach((p, i) => {
-    if (parts[i] !== p.start) out.push(!parts[i] ? `no ${lower(short(p.name))}` : (p.start ? "" : "+ ") + amount(parts[i], p.name));
+    if (parts[i] !== p.start && p.group === "sugar") out.push(parts[i] ? `${Math.round(parts[i] * 100)}% sugar` : "no sugar");
+    else if (parts[i] !== p.start) out.push(!parts[i] ? `no ${lower(short(p.name))}` : (p.start ? "" : "+ ") + amount(parts[i], p.name));
   });
   for (const [id, , name] of foods.extras) if (extras[id]) out.push("+ " + amount(extras[id], name));
   return out.join(", ");

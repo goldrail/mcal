@@ -4,7 +4,7 @@ import { data, dayKey } from "./store.js";
 import * as foods from "./foods.js";
 import { REAL_MEALS, hallText } from "./foods.js";
 import { $, page, view, isWeb, icon, esc, round, toDate, dateText, mealNow, MEALS, save, openSheet, sheetTop } from "./helpers.js";
-import { foodRow, ALWAYS_NOTE } from "./sheets.js";
+import { foodRow, ALWAYS_NOTE, LOCAL_NOTE, POSTED_NOTE } from "./sheets.js";
 import { foodPic } from "./fun.js";
 
 const ALL_DAY = "Always there";
@@ -71,13 +71,44 @@ function findDishes() {
   return { f, tabs, always, list, hidden: items.size - list.length, here };
 }
 
+// the other side of the menu page: places around campus
+function findTown() {
+  const f = filters(), words = view.menuText.toLowerCase().split(/\s+/).filter(Boolean);
+  let list = [];
+  for (const [place, , , ids] of foods.places) for (const id of view.place && view.place !== place ? [] : ids) {
+    const food = foods.findFood(id, {}), one = foods.forUnit(food, food.units[0]);
+    if (words.every((w) => `${food.name} ${place} ${food.row[14]}`.toLowerCase().includes(w))) list.push({ food, station: place, halls: [place], ...one });
+  }
+  const compare = SORTS[f.sort]?.[1];
+  if (compare) list = list.sort(compare);
+  return { f, list, town: true, always: !view.place, hidden: 0, here: [] };
+}
+const placePills = () => `<div class="chips tabs places">${[["", "All"], ...foods.places].map(([name, , pic]) =>
+  `<button data-place="${esc(pic ? name : "")}" aria-pressed="${view.place === (pic ? name : "")}">${pic ? `${pic} ${esc(name)}` : "All places"}</button>`).join("")}</div>`;
+const TOWN_NOTE = "Only Sharetea posts nutrition facts. The rest are estimates from each menu and usual portions, so a real plate could easily be 25% higher or lower.";
+const whichSide = () => `<div class="seg sides" role="group" aria-label="Which menus">${[["", "Dining halls"], ["1", "Ann Arbor"]].map(([k, name]) =>
+  `<button data-town="${k}" aria-pressed="${!!k === !!view.town}">${name}</button>`).join("")}</div>`;
+
+function drawTown() {
+  const found = findTown(), { f } = found, where = view.place && foods.address(view.place);
+  const search = `<label class="search">${icon("search")}<input id="menu-find" type="search" placeholder="Search Ann Arbor food" value="${esc(view.menuText)}" autocomplete="off" aria-label="Search Ann Arbor food"></label>`;
+  const spot = where ? `<p class="place">${icon("pin")}${esc(where)}</p>` : "";
+  page.innerHTML = isWeb() ? `<div class="web-menu"><aside>${whichSide()}<h2>Places</h2><div>${tick("place", "", "All places", !view.place)}${foods.places.map(([p]) => tick("place", p, p, view.place === p)).join("")}</div></aside>
+    <section><div class="hero menu-top"><div class="web-top"><h1>${esc(view.place || "Ann Arbor")}</h1>${search}</div>${spot}</div><div class="between"><span></span>${sortPicker(f, "By place")}</div><div id="dishes"></div></section></div>`
+    : `<div class="top"><h1>Menu</h1></div>${whichSide()}${placePills()}${search}<div class="between">${sortPicker(f, "By place")}</div>${spot}<div id="dishes"></div>`;
+  drawDishes(found);
+  $("sort").onchange = (e) => setFilters({ sort: e.target.value });
+  $("menu-find").oninput = (e) => { view.menuText = e.target.value; drawDishes(findTown()); };
+  page.querySelector(".places [aria-pressed='true']")?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
 const dayPills = (here) => {
   const days = [...new Set(here.filter((m) => REAL_MEALS.includes(m[2])).map((m) => m[0]))].filter((d) => d >= dayKey() || d === view.menuDay);
   return [...new Set([dayKey(), view.menuDay, ...days])].sort().map((d) => `<button data-menuday="${d}" ${d === view.menuDay ? 'aria-current="date"' : ""}><span>${d === dayKey() ? "Today" : dateText(d, { weekday: "short" })}</span><b>${toDate(d).getDate()}</b></button>`).join("");
 };
 const hallPicker = (f) => `<label class="pick"><select id="hall" aria-label="Dining hall"><option value="">All dining halls</option>${f.halls.length > 1 ? `<option value="some" selected>${f.halls.length} dining halls</option>` : ""}
   ${allHalls().map((h) => `<option ${f.halls.length === 1 && f.halls[0] === h ? "selected" : ""}>${esc(h)}</option>`).join("")}</select>${icon("down")}</label>`;
-const sortPicker = (f) => `<label class="pick"><select id="sort" aria-label="Sort by">${Object.entries(SORTS).map(([k, [name]]) => `<option value="${k}" ${k === f.sort ? "selected" : ""}>${name}</option>`).join("")}</select>${icon("down")}</label>`;
+const sortPicker = (f, first = SORTS.station[0]) => `<label class="pick"><select id="sort" aria-label="Sort by">${Object.entries(SORTS).map(([k, [name]]) => `<option value="${k}" ${k === f.sort ? "selected" : ""}>${k === "station" ? first : name}</option>`).join("")}</select>${icon("down")}</label>`;
 const tick = (what, value, name, on) => `<button class="tick" role="checkbox" aria-checked="${on}" data-${what}="${esc(value)}"><i>${on ? icon("check") : ""}</i>${esc(name)}</button>`;
 const hallTicks = (f) => `<div>${tick("halls", "", "All dining halls", !f.halls.length)}${allHalls().map((h) => tick("halls", h, h, f.halls.includes(h))).join("")}</div>`;
 const dietTicks = (f) => `<div>${DIETS.map((d) => tick("diet", d, d.replace("-F", " f"), f.diet.includes(d))).join("")}</div>`;
@@ -86,14 +117,15 @@ const ALLERGY = "These come from UMich's labels. If you have an allergy, still c
 
 export function drawMenu() {
   if (!view.foodsReady) { page.innerHTML = '<p class="wait">Loading menus…</p>'; return; }
+  if (view.town) return drawTown();
   const found = findDishes(), { f, tabs, here } = found, count = f.diet.length + f.avoid.length;
   const tabRow = `<div class="chips tabs">${tabs.map((t) => `<button data-tab="${t}" aria-pressed="${t === view.menuTab}">${t}</button>`).join("")}</div>`;
   const find = `<label class="search">${icon("search")}<input id="menu-find" type="search" placeholder="Search this menu" value="${esc(view.menuText)}" autocomplete="off" aria-label="Search this menu"></label>`;
-  page.innerHTML = isWeb() ? `<div class="web-menu"><aside>
+  page.innerHTML = isWeb() ? `<div class="web-menu"><aside>${whichSide()}
       <h2>Dining hall</h2>${hallTicks(f)}<h2>Diet</h2>${dietTicks(f)}<h2>Leave out</h2>${avoidTicks(f)}<p class="note">${ALLERGY}</p></aside>
     <section><div class="hero menu-top"><div class="web-top"><h1>Menu</h1>${find}</div><div class="dates">${dayPills(here)}</div></div>
       <div class="between">${tabRow}${sortPicker(f)}</div><div id="dishes"></div></section></div>`
-    : `<div class="top"><h1>Menu</h1>${hallPicker(f)}</div><div class="dates">${dayPills(here)}</div>${tabRow}${find}
+    : `<div class="top"><h1>Menu</h1>${hallPicker(f)}</div>${whichSide()}<div class="dates">${dayPills(here)}</div>${tabRow}${find}
       <div class="between">${sortPicker(f)}<button class="soft" data-filters>${icon("filter")}Filter${count ? ` (${count})` : ""}</button></div><div id="dishes"></div>`;
   drawDishes(found);
   if ($("hall")) $("hall").onchange = (e) => { if (e.target.value !== "some") setFilters({ halls: e.target.value ? [e.target.value] : [] }); };
@@ -105,23 +137,24 @@ export function drawMenu() {
 const COLUMNS = [["name", "Dish"], ["hall", "Dining hall"], ["low", "Cal"], ["protein", "Protein"], ["carbs", "Carbs"], ["fat", "Fat"]];
 const hallLine = (item) => (item.halls.length ? hallText(item.halls) : "Any hall");
 
-function drawDishes({ f, always, list, hidden, here }) {
+function drawDishes({ f, always, list, hidden, here, town }) {
   const groups = f.sort === "station" ? [...new Set(list.map((x) => x.station))].map((s) => [s, list.filter((x) => x.station === s)]) : [["", list]];
   const now = f.sort === "high" ? "low" : f.sort;
-  const row = (x) => `<tr data-food="${esc(x.food.id)}"><td><div class="has-pic">${foodPic(x.food.name)}<div><button data-food="${esc(x.food.id)}">${esc(x.food.name)}</button><small>${esc(x.food.build ? "Pick what's in it" : x.food.units[0].label)}</small></div></div></td>
+  const row = (x) => `<tr data-food="${esc(x.food.id)}"><td><div class="has-pic">${foodPic(x.food.name)}<div><button data-food="${esc(x.food.id)}">${esc(x.food.name)}</button><small>${esc(x.food.build ? "Pick what's in it" : x.food.units[0].label + (x.food.local === "estimate" ? ", estimate" : ""))}</small></div></div></td>
     <td title="${esc(x.halls.join(", "))}">${esc(hallLine(x))}</td><td><b>${round(x.kcal)}</b></td><td>${round(x.protein)} g</td><td>${round(x.carbs)} g</td><td>${round(x.fat)} g</td>
     <td><button class="soft" data-food="${esc(x.food.id)}" aria-label="Add ${esc(x.food.name)}">Add</button></td></tr>`;
   const noMeals = !here.some((m) => m[0] === view.menuDay && REAL_MEALS.includes(m[2]));
-  const about = noMeals ? `<p class="card text">${f.halls.length ? esc(hallText(f.halls)) : "UMich"} had no daily meals posted for this day when we last checked. That's normal during breaks. This is what's usually always out.</p>` : "";
+  const about = noMeals && !town ? `<p class="card text">${f.halls.length ? esc(hallText(f.halls)) : "UMich"} had no daily meals posted for this day when we last checked. That's normal during breaks. This is what's usually always out.</p>` : "";
   const empty = `<p class="card text">Nothing here matches${hidden ? ". Try fewer filters or a different search" : ""}.</p>`;
   $("dishes").innerHTML = about + (!list.length ? empty : isWeb()
-    ? `<div class="card scroll"><table class="dishes"><thead><tr>${COLUMNS.map(([k, name]) => `<th ${now === k ? `aria-sort="${["protein", "high"].includes(f.sort) ? "descending" : "ascending"}"` : ""}><button data-sort="${k}">${name}${now === k ? icon("down") : ""}</button></th>`).join("")}<th></th></tr></thead>
+    ? `<div class="card scroll"><table class="dishes"><thead><tr>${COLUMNS.map(([k, title]) => [k, town && k === "hall" ? "Place" : title]).map(([k, name]) => `<th ${now === k ? `aria-sort="${["protein", "high"].includes(f.sort) ? "descending" : "ascending"}"` : ""}><button data-sort="${k}">${name}${now === k ? icon("down") : ""}</button></th>`).join("")}<th></th></tr></thead>
       ${groups.map(([name, some]) => `<tbody>${name ? `<tr class="group"><th colspan="7">${esc(name)}</th></tr>` : ""}${some.map(row).join("")}</tbody>`).join("")}</table></div>`
     : `<div class="stations">${groups.map(([name, some]) => {
-      const rows = `<ul class="foods ${always && name ? "" : "card"}">${some.map((x) => foodRow(x.food, hallLine(x), false)).join("")}</ul>`;
+      const rows = `<ul class="foods ${always && name ? "" : "card"}">${some.map((x) => foodRow(x.food, town ? "" : hallLine(x), false)).join("")}</ul>`;
       return !name ? rows : always ? `<details class="card fold" ${view.menuText ? "open" : ""}><summary>${esc(name)}</summary>${rows}</details>` : `<section><h2>${esc(name)}</h2>${rows}</section>`;
     }).join("")}</div>`)
-    + (always ? `<p class="note">Any hall: ${ALWAYS_NOTE}${f.diet.length || f.avoid.length ? " Those are hidden while a filter is on, because they have no diet or allergy labels." : ""}</p>` : "");
+    + (town ? `<p class="note">${view.place === "Sharetea" ? POSTED_NOTE : view.place ? LOCAL_NOTE : TOWN_NOTE}</p>`
+      : always ? `<p class="note">Any hall: ${ALWAYS_NOTE}${f.diet.length || f.avoid.length ? " Those are hidden while a filter is on, because they have no diet or allergy labels." : ""}</p>` : "");
 }
 
 export function openFilters() {
@@ -141,6 +174,8 @@ export const MENU_CLICKS = {
   avoid: (d) => setFilters({ avoid: flip(filters().avoid, d.avoid) }),
   // clicking calories twice flips it around
   sort: (d) => setFilters({ sort: d.sort === "low" && filters().sort === "low" ? "high" : filters().sort === d.sort ? "station" : d.sort }),
+  town(d) { view.town = !!d.town; view.menuText = ""; drawMenu(); },
+  place(d) { view.place = d.place; drawMenu(); scrollTo(0, 0); },
   menuday(d) { view.menuDay = d.menuday; drawMenu(); },
   tab(d) { view.menuTab = d.tab; drawMenu(); },
 };

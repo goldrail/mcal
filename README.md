@@ -81,6 +81,12 @@ To add a drink, an ice cream flavor or a build-your-own meal, edit the lists in 
 cd ~/Downloads/mcal-app && python3 tools/build_always.py
 ```
 
+To add a restaurant or a dish around Ann Arbor, edit the lists in `tools/build_local.py` and run:
+
+```
+cd ~/Downloads/mcal-app && python3 tools/build_local.py
+```
+
 ## How it knows how much of a dish is chicken
 
 UMich only gives numbers for the whole dish, but it lists the ingredients with the heaviest first. `tools/split_dish.py` tries different amounts of each ingredient until the calories, protein, carbs and fat match UMich's totals. That works for 187 of the 863 dishes. Most of those are estimates. For things UMich also serves on their own, like a burger patty and a bun, it uses UMich's real numbers.
@@ -89,6 +95,7 @@ UMich only gives numbers for the whole dish, but it lists the ingredients with t
 
 - **UMich dishes:** MyNutrition, through the scraper. The numbers are approximate.
 - **Always there:** fountain drinks, ice cream and build-your-own meals. UMich doesn't list most of these on its menus, so they're copied from the other sources, and your hall might not have every one.
+- **Ann Arbor:** Sharetea's numbers are from its own nutrition chart (large, 100% sugar), read through zolthealth.com. No other place we added posts numbers, so `tools/build_local.py` takes the dishes off their menus and adds up typical amounts of each ingredient. They're estimates, and the app says so.
 - **Everyday foods:** USDA National Nutrient Database, release 28. It's from 2015, so its restaurant items are dated. Cooked meals like burrito bowls and pho come from the USDA's FNDDS 2019-2020.
 - **Restaurants:** [Snackly's US restaurant dataset](https://caloaiapp.com/coach-score-index), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with rows that don't add up left out. More fast food (2018) and Starbucks drinks (2021) come from [TidyTuesday](https://github.com/rfordatascience/tidytuesday). The app says when a number is old or unchecked. Keep this credit too.
 - **Brand foods:** [Open Food Facts](https://world.openfoodfacts.org), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Volunteers type these in. Products where the calories don't match the protein, carbs and fat are left out. If you publish the app, keep the credit on the More page.

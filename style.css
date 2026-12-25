@@ -432,3 +432,7 @@ dialog.drawer[open] { animation-name: slide; } @keyframes slide { from { transfo
   .plus { order: 1; } .me { order: 2; margin-left: 12px; padding: 0; border-radius: 50%; } .me > span:last-child { display: none; } .me .face { width: 42px; height: 42px; font-size: 20px; } .me .face .i { width: 24px; height: 24px; } .me:hover { filter: brightness(1.08); } .me:focus-visible { outline-color: var(--pop); }
   .no-chomp .hero.sum { grid-template-columns: 1fr 1.35fr; }
 }
+
+/* switching between the dining halls and places around ann arbor */
+.sides { display: flex; margin-bottom: 14px; } .sides button { flex: 1; padding: 0 8px; font-size: 15px; }
+.web-menu aside .sides { margin: 8px 0 4px; } .web-menu aside .sides button { font-size: 13.5px; padding: 0 4px; }

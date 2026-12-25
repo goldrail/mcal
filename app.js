@@ -142,6 +142,7 @@ const CLICKS = {
   step: (d) => sheets.changeOpen(d),
   ate: (d) => sheets.changeOpen(d),
   short: (d) => sheets.changeOpen(d),
+  choose: (d) => sheets.changeOpen(d),
   extras: (d) => sheets.changeOpen(d),
   fav: (d, b) => sheets.toggleFav(b),
   delete: () => sheets.deleteOpen(),

@@ -7,13 +7,14 @@ export const NUTRIENTS = [
   ["kcal", "Calories", ""], ["protein", "Protein", "g"], ["carbs", "Carbs", "g"], ["fat", "Fat", "g"],
   ["fiber", "Fiber", "g"], ["sugar", "Sugar", "g"], ["sodium", "Sodium", "mg"], ["sat", "Saturated fat", "g"],
 ];
-export const SOURCES = { u: "UMich dining halls", a: "Always there", r: "Restaurants", g: "Everyday foods", b: "Brands", c: "My foods" };
+export const SOURCES = { u: "UMich dining halls", a: "Always there", l: "Ann Arbor", r: "Restaurants", g: "Everyday foods", b: "Brands", c: "My foods" };
 
-const groups = { u: [], a: [], r: [], g: [], b: [] };   // each one is a list of {row, text}
+const groups = { u: [], a: [], l: [], r: [], g: [], b: [] };   // each one is a list of {row, text}
 const byId = new Map();
 export let menus = [];
 export let umich = [];
 export let always = [];   // drinks, ice cream, build ur own. looks like [["Ice cream", [ids]], ...]
+export let places = []; // restaurants near campus: [name, address, picture, [ids]]
 export let extras = [];   // stuff u can add on top, like bacon
 export let brandsLoading = true;
 
@@ -23,7 +24,7 @@ const plain = (s) => " " + s.toLowerCase().normalize("NFD").replace(/[\u0300-\u0
 
 function addRows(rows) {
   for (const row of rows) {
-    groups[row[0][0]].push({ row, name: plain(row[1]), text: plain(row[1]) + plain(row[2]) + (row[0][0] === "a" ? plain(row[14]) : "") });
+    groups[row[0][0]].push({ row, name: plain(row[1]), text: plain(row[1]) + plain(row[2]) + ("al".includes(row[0][0]) ? plain(row[14]) : "") });
     byId.set(row[0], row);
   }
 }
@@ -35,11 +36,12 @@ async function getJson(file) {
 }
 
 export async function loadFoods(onMore) {
-  const [u, m, g, b, a] = await Promise.all(
-    ["umich.json", "menus.json", "everyday.json", "brands.json", "always.json"].map(getJson));
+  const [u, m, g, b, a, l] = await Promise.all(
+    ["umich.json", "menus.json", "everyday.json", "brands.json", "always.json", "local.json"].map(getJson));
   umich = u; menus = m;
   always = a[1]; extras = a[2];
-  addRows(u); addRows(a[0]); addRows(g); addRows(b);
+  places = l[1];
+  addRows(u); addRows(a[0]); addRows(l[0]); addRows(g); addRows(b);
   // the big files come after, 1 at a time, so the app opens fast
   (async () => {
     for (const file of ["restaurants.json", "survey.json", "brands-more.json", "brands-extra.json"]) {
@@ -51,18 +53,20 @@ export async function loadFoods(onMore) {
   })();
 }
 
+export const address = (place) => places.find((p) => p[0] === place)?.[1] || "";
+
 // which dining halls have a dish, and when. gives back {halls, text} or null
-let places = null;
+let served = null;
 export function where(id, today) {
-  if (!places) {
-    places = new Map();
+  if (!served) {
+    served = new Map();
     for (const [date, hall, meal, stations] of menus) for (const [, dishes] of stations) for (const i of dishes) {
       const key = umich[i][0];
-      if (!places.has(key)) places.set(key, []);
-      places.get(key).push({ date, hall, meal });
+      if (!served.has(key)) served.set(key, []);
+      served.get(key).push({ date, hall, meal });
     }
   }
-  const all = places.get(id);
+  const all = served.get(id);
   if (!all) return null;
   const barHalls = [...new Set(all.filter((p) => !REAL_MEALS.includes(p.meal)).map((p) => p.hall))];
   if (barHalls.length) return { halls: barHalls, text: `${hallText(barHalls)}, always out` };
@@ -87,7 +91,7 @@ export function toFood(row) {
     // parts = how much of it is chicken, how much is rice, etc. each one is
     // [group, name, the 8 numbers, how many it starts with]
     parts: (row[16] || []).map((p) => ({ group: p[0], name: p[1], n: p.slice(2, 10), start: p[10] ?? 1 })),
-    build: row[15] === "build", exact: !!row[17], from: id[0] === "r" ? row[14] : "" };
+    build: row[15] === "build", exact: !!row[17], local: id[0] === "l" ? row[15] : "", from: id[0] === "r" ? row[14] : "" };
 }
 
 export const findFood = (id, mine) => {
@@ -112,6 +116,7 @@ function searchGroup(items, words, max) {
       const next = text.slice(at + 1 + w.length);
       if (!/^(s|es)?( |$)/.test(next)) score += 12;         // "egg" should beat "eggnog"
       if (at === 0) score -= 8;
+      if (row[0][0] === "l" && at >= name.length) score += 6;  // so "pad thai" isnt everything at No Thai
     }
     score += name.length / 6;                               // short names are usually the basic version
     if (row[0][0] === "g") score += [6, 0, -12][row[14]];   // 2 = basic stuff like a normal banana
@@ -134,7 +139,7 @@ export function search(query, mine, source, max) {
   if (!words.length) return {};
   const all = { c: Object.values(mine).map(({ row }) => ({ row, name: plain(row[1]), text: plain(row[1]) + plain(row[2]) })), ...groups };
   const out = {};
-  for (const key of source ? [source] : ["c", "u", "a", "r", "g", "b"]) {
+  for (const key of source ? [source] : ["c", "u", "a", "l", "r", "g", "b"]) {
     const found = searchGroup(all[key], words, max);
     if (found.length) out[key] = found;
   }

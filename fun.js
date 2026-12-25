@@ -38,13 +38,14 @@ export function chompSays({ kcal, goal, proteinLeft, isToday }) {
 // ---------- food pictures ----------
 // it looks for these words in the food's name. the first match wins, so the picky ones go on top
 const PICS = [
-  [/ice cream|soft serve|gelato|sundae|frozen yogurt|sherbet/, "🍦"], [/milkshake|\bshake\b|smoothie|frapp/, "🥤"], [/bubble tea|boba/, "🧋"],
-  [/pizza|calzone/, "🍕"], [/hot dog|bratwurst|frank/, "🌭"], [/burger|whopper|big mac|slider/, "🍔"], [/\bfries\b|french fr|tater tot|potato tot/, "🍟"],
-  [/burrito|wrap\b|quesadilla|enchilada/, "🌯"], [/taco|nacho/, "🌮"], [/sushi|california roll|sashimi/, "🍣"], [/ramen|pho\b|noodle|lo mein|pad thai/, "🍜"],
-  [/spaghetti|pasta|penne|lasagna|macaroni|mac and cheese|mac & cheese|ravioli|alfredo|linguine/, "🍝"], [/dumpling|gyoza|potsticker|pierogi/, "🥟"], [/curry|tikka|masala/, "🍛"],
-  [/soup|chili\b|stew|broth|chowder|bisque/, "🍲"], [/pancake|crepe/, "🥞"], [/waffle/, "🧇"], [/donut|doughnut/, "🍩"], [/cookie|oreo/, "🍪"], [/cupcake|muffin/, "🧁"], [/\bpie\b|cobbler/, "🥧"],
+  [/^pad (?!thai|see)|^gang |^hot basil|stir fry$|papaya salad/, "🥘"], 
+  [/ice cream|soft serve|gelato|sundae|frozen yogurt|sherbet/, "🍦"], [/milkshake|\bshake\b|smoothie|frapp/, "🥤"], [/bubble tea|boba|milk tea|halo-halo|thai (iced )?tea|ice blended/, "🧋"],
+  [/pizza|calzone| slice$/, "🍕"], [/hot dog|bratwurst|frank/, "🌭"], [/burger|whopper|big mac|slider/, "🍔"], [/\bfries\b|french fr|tater tot|potato tot/, "🍟"],
+  [/burrito|wrap\b|quesadilla|enchilada/, "🌯"], [/taco|nacho/, "🌮"], [/sushi|california roll|sashimi/, "🍣"], [/ramen|pho\b|noodle|lo mein|pad thai|^pad see|khao soi|japchae|myun/, "🍜"],
+  [/spaghetti|pasta|penne|lasagna|macaroni|mac and cheese|mac & cheese|ravioli|alfredo|linguine/, "🍝"], [/kimbap/, "🍙"], [/fried rice|bibimbap|cup bap/, "🍚"], [/bento/, "🍱"], [/^frita$/, "🍔"], [/^batido/, "🥤"], [/dumpling|gyoza|potsticker|pierogi|rangoon|wonton$|spring roll|summer roll/, "🥟"], [/curry|tikka|masala/, "🍛"],
+  [/jjigae|soondobu|yukgaejang|kalbi tang|ttukbaegi|duk-?\s?bok/, "🍲"], [/soup|chili\b|stew|broth|chowder|bisque/, "🍲"], [/pancake|crepe/, "🥞"], [/waffle/, "🧇"], [/donut|doughnut/, "🍩"], [/cookie|oreo/, "🍪"], [/cupcake|muffin/, "🧁"], [/\bpie\b|cobbler/, "🥧"],
   [/cake|brownie/, "🍰"], [/candy|gummy|skittles/, "🍬"], [/chocolate(?! milk)|m&m|snickers/, "🍫"], [/popcorn/, "🍿"], [/pretzel/, "🥨"], [/croissant|danish/, "🥐"], [/bagel/, "🥯"],
-  [/salad(?! dressing)|lettuce|spinach|kale|greens|arugula/, "🥗"], [/sandwich|\bsub\b|panini|blt|grilled cheese|hoagie/, "🥪"], [/pita|gyro|falafel|shawarma/, "🥙"],
+  [/salad(?! dressing)|lettuce|spinach|kale|greens|arugula/, "🥗"], [/reuben|sherman's|tarb's|dave's|benno's|gemini/, "🥪"], [/sandwich|\bsub\b|panini|blt|grilled cheese|hoagie/, "🥪"], [/pita|gyro|falafel|shawarma/, "🥙"],
   [/coffee|latte|espresso|cappuccino|macchiato|mocha|americano|cold brew/, "☕"], [/\btea\b|matcha|chai/, "🍵"], [/beer|\bale\b|lager/, "🍺"], [/\bwine\b/, "🍷"],
   [/coke|cola|pepsi|sprite|soda|fanta|root beer|mountain dew|dr\.? pepper|energy drink|red bull|gatorade|powerade|lemonade|fountain/, "🥤"], [/juice/, "🧃"], [/\bwater\b(?!melon)/, "💧"],
   [/\bribs?\b|pork|beef|steak|brisket|lamb/, "🥩"], [/bacon/, "🥓"], [/chicken|turkey|wings?\b|nugget|tender/, "🍗"], [/shrimp|prawn|lobster|crab/, "🍤"], [/salmon|tuna|fish|tilapia|cod\b/, "🐟"],
