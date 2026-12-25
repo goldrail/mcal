@@ -16,6 +16,7 @@ import { drawWebToday } from "./web.js";
 import { bar, ring, streakPill, timeOfDay, planCard } from "./parts.js";
 import { maizey, maizeySays, foodPic, MEAL_PICS, confetti } from "./fun.js";
 import { AIMS, showWeight, toLb } from "./plan.js";
+import { accountCard, PRIVACY, LOGIN_CLICKS } from "./login.js";
 import { needsSetup, openSetup, SETUP_CLICKS } from "./setup.js";
 
 // ---------- today ----------
@@ -113,7 +114,7 @@ function drawGoals() {
   const num = (id, value) => `<input id="${id}" inputmode="decimal" value="${esc(value)}" autocomplete="off" required>`;
   page.innerHTML = `<div class="top"><h1>More</h1></div>
   <div class="cols"><section>
-    <h2>Your plan</h2>
+    ${accountCard()}<h2>Your plan</h2>
     ${plan ? `<div class="card plan-line"><span class="pic">${AIMS[plan.aim].pic}</span><div><h3>${AIMS[plan.aim].name}</h3><small>${plan.aim === "keep" ? `Staying around ${showWeight(plan.start, me.units)}` : `${showWeight(plan.start, me.units)} to ${showWeight(plan.target, me.units)}`}</small></div><button class="soft" data-setup="aim">Change</button></div>`
       : `<div class="card plan-line">${maizey()}<div><h3>Want a plan?</h3><small>Tell me about you and I'll work out your calories and macros.</small></div><button class="soft" data-setup="aim">Start</button></div>`}
     <h2>Daily goals</h2>
@@ -123,7 +124,7 @@ function drawGoals() {
   </section><section>
     <h2>About</h2>
     <div class="card text">
-      <p>${store.place === "account" ? "Your diary is saved to your Claude account, so it matches on every device you sign in on. Only you can see it." : "Your diary is saved on this device only."}</p>
+      <p>${store.place === "account" ? "Your diary is saved to your Claude account, so it matches on every device you sign in on. Only you can see it." : store.place === "google" ? PRIVACY.replace("Logging in saves your diary online", "Your diary is saved online") : "Your diary is saved on this device only."}</p>
       <p>UMich dishes come from MyNutrition. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
       <p>If counting starts to feel stressful, take a break from it. University Health and Counseling at UMich has dietitians and counselors who can help.</p>
       <p>mcal is a student project and isn't run by the University of Michigan.</p>
@@ -167,6 +168,7 @@ const CLICKS = {
   last: (d) => sheets.changeOpen(d),
   ...MENU_CLICKS,
   ...SETUP_CLICKS,
+  ...LOGIN_CLICKS,
   source(d) { finder.source = d.source; finder.group = ""; sheets.drawHits(); },
   group: (d) => sheets.openGroup(d.group),
   make: () => sheets.openMaker(),

@@ -410,3 +410,8 @@ body[data-page="dining"] { --sky: #8ee3b8; } body[data-page="progress"] { --sky:
 @media (max-width: 899px) { [data-page="dining"] .dates { margin-bottom: 26px; } }
 /* picture next to the name, so "which parts did u eat" fits on the screen */
 .title { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: center; text-align: left; } .title > .pic { grid-row: 1 / span 3; margin: 0; } .title > :not(.pic) { grid-column: 2; } .title .place { justify-content: flex-start; } .title h1 { font-size: 23px; } .title:not(:has(> .pic)) { display: block; text-align: center; }
+
+/* ---------- logging in ---------- */
+.google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 54px; border-radius: 27px; background: #fff; color: #1f1f1f; border: 1px solid #747775; font-weight: 600; font-size: 17px; } .google .g { width: 21px; height: 21px; stroke: none; }
+#setup .quiet { background: var(--soft); color: var(--main-ink); } .hello .answers:not(:empty) { margin-top: 24px; }
+.ask { margin: 4px 2px 18px; font-size: 17px; } .stack { display: grid; gap: 10px; } .stack button { width: 100%; justify-content: center; min-height: 50px; } .main.bad { background: #b3261e; color: #fff; } button:disabled { opacity: .5; }

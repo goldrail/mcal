@@ -7,6 +7,8 @@ import { data, dayKey } from "./store.js";
 import { $, sheet, icon, esc, round, save, toast, openSheet, closeSheet, dateText } from "./helpers.js";
 import { AIMS, MOVES, PACES, LOWEST, makePlan, allowed, lowestTarget, targetProblem, showWeight, toLb, fromLb } from "./plan.js";
 import { maizey, confetti } from "./fun.js";
+import { canLogin } from "./cloud.js";
+import { googleButton, login, PRIVACY } from "./login.js";
 
 let a = {}, at = "hi", closed = false;
 const order = () => ["hi", "aim", "you", "size", "move", ...(a.aim === "keep" ? [] : ["target"]), "plan"];
@@ -27,7 +29,8 @@ const switcher = (key, list, now) => `<div class="seg wide" role="group">${list.
 
 const STEPS = {
   hi: () => ({ big: true, title: "Hey, I'm Maizey!", sub: "Answer a few quick questions and I'll work out how much to eat for what you want. It takes about a minute.",
-    html: "", next: "Let's go", skip: true }),
+    html: canLogin && store.place !== "google" ? `${googleButton()}<p class="note">${PRIVACY}</p>` : "",
+    next: canLogin && store.place !== "google" ? "Set up without an account" : "Let's go", quiet: canLogin && store.place !== "google", skip: true }),
 
   aim: () => ({ title: "What are you going for?", html: Object.entries(AIMS).map(([k, x]) => choice("aim", k, x.pic, x.name, x.about, a.aim === k)).join("") }),
 
@@ -74,7 +77,7 @@ function show() {
   openSheet(`<div class="bar setup-bar" tabindex="-1">${n ? `<button class="round" data-setupback aria-label="Back">${icon("back")}</button>` : "<i></i>"}
       <div class="dots" role="img" aria-label="Step ${n + 1} of ${steps.length}">${steps.map((_, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div><i></i></div>
     <form id="setup" class="${s.big ? "hello" : ""}" novalidate>${s.big ? maizey("yum") : ""}<h1>${s.title}</h1>${s.sub ? `<p class="sub">${s.sub}</p>` : ""}<div class="answers">${s.html}</div>
-    <div class="foot"><p id="setup-no" role="alert"></p>${s.next ? `<button class="main">${s.next}</button>` : ""}${s.skip ? '<button type="button" class="link" data-setupskip>Skip for now</button>' : ""}</div></form>`, "setup");
+    <div class="foot"><p id="setup-no" role="alert"></p>${s.next ? `<button class="main ${s.quiet ? "quiet" : ""}">${s.next}</button>` : ""}${s.skip ? '<button type="button" class="link" data-setupskip>Skip for now</button>' : ""}</div></form>`, "setup");
   $("setup").onsubmit = (e) => { e.preventDefault(); next(); };
   sheet.querySelectorAll("#setup button:not(.main)").forEach((b) => { b.type = "button"; });
   if ($("s-target")) $("s-target").oninput = () => { a.target = toLb(num("s-target"), a.units); $("paces").innerHTML = paces(); $("setup-no").textContent = ""; };
@@ -152,6 +155,11 @@ export async function refreshPlan() {
 export const SETUP_CLICKS = {
   setup: (d) => openSetup(d.setup || "aim"),
   refresh: () => refreshPlan(),
+  // if u already did the questions on another device, u dont have to do them again
+  google: () => login(() => {
+    if (!needsSetup() && (data.settings.plan || !sheet.classList.contains("setup"))) { closeSheet(); return; }
+    if (sheet.open) { fillIn(); at = "aim"; show(); }
+  }),
   setupback() { read(); const s = order(); at = s[Math.max(0, s.indexOf(at) - 1)]; show(); },
   setupskip() { closed = true; closeSheet(); save(() => store.saveSettings({ ...data.settings, skippedSetup: true })); },
   move(d) { a.target = toLb(Math.round(fromLb(a.target || a.lb, a.units)) + Number(d.move), a.units); $("s-target").value = fromLb(a.target, a.units); $("s-target").oninput(); },

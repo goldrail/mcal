@@ -1,18 +1,21 @@
 // store.js = where ur diary gets saved
 //
-// theres 2 places it can go:
+// theres 3 places it can go:
 //   1. on claude.ai it uses the page's database, so ur phone and laptop match
-//   2. anywhere else (like ur own website) it uses localStorage, which is a little
-//      storage box inside ur browser. that one stays on that one device
+//   2. on ur own website, if u log in with google, it goes in firebase (see cloud.js)
+//   3. if u didnt log in it uses localStorage, which is a little storage box inside
+//      ur browser. that one stays on that one device
 //
 // the rest of the app doesnt care which one its using, it just calls put() and remove()
+
+import * as cloud from "./cloud.js";
 
 const LISTS = ["log", "foods", "favs", "weights", "meals"];
 const BOX = "mcal-v1";
 const DAYS_LOADED = 70;
 
 export const data = { log: {}, foods: {}, favs: {}, weights: {}, meals: {}, settings: {} };
-export let place = "loading";   // turns into "account" or "device"
+export let place = "loading";   // turns into "account", "google" or "device"
 
 let changed = () => {};
 let home = null;                // the database folder thats only urs
@@ -33,7 +36,15 @@ export function addDays(key, n) {
 
 export async function start(onChange, onSlow) {
   changed = onChange;
-  if (!window.claude?.use) return useDevice();
+  if (!window.claude?.use) {
+    if (!cloud.canLogin) return useDevice();
+    const slow = setTimeout(onSlow, 10000);
+    try {
+      await cloud.ready;
+      if (cloud.user()) await useGoogle(); else useDevice();
+    } catch (e) { console.error(e); onSlow(); } finally { clearTimeout(slow); }
+    return;
+  }
   const slow = setTimeout(onSlow, 10000);
   try {
     const [database, user] = await Promise.all([claude.use("db"), claude.use("user")]);
@@ -78,6 +89,40 @@ function listen() {
   return Promise.all(waits);
 }
 
+// ---------- google ----------
+
+let couldntSave = () => {};
+export const onSaveError = (tell) => { couldntSave = tell; };
+
+async function useGoogle() {
+  await cloud.listen(addDays(dayKey(), -DAYS_LOADED), (part) => {
+    Object.assign(data, part);
+    if (part.log) for (const day of Object.values(olderDays)) data.log = { ...day, ...data.log };
+    if (place === "google") changed();
+  });
+  place = "google";
+  changed();
+}
+// with no wifi google holds on to it and sends it later, so dont wait for the answer
+const send = (work) => { work.catch((e) => { console.error(e); couldntSave(); }); };
+
+const readDevice = () => { try { return JSON.parse(localStorage.getItem(BOX) || "{}"); } catch { return {}; } };
+// returns true if theres food on this device from before u logged in
+export async function signIn() {
+  await cloud.signIn();
+  await useGoogle();
+  const mine = readDevice();
+  return ["log", "foods", "favs", "weights", "meals"].some((k) => Object.keys(mine[k] || {}).length > 0) || !!mine.settings?.plan;
+}
+export async function moveIn() {
+  await cloud.moveIn(readDevice(), data);
+  localStorage.removeItem(BOX);
+}
+export const signOut = async () => { await cloud.leave(); location.reload(); };
+export const deleteAccount = async () => { await cloud.deleteAccount(); location.reload(); };
+
+// ---------- just this device ----------
+
 function useDevice() {
   place = "device";
   try {
@@ -87,7 +132,7 @@ function useDevice() {
   }
   // if u have it open in 2 tabs this keeps them the same
   addEventListener("storage", (e) => {
-    if (e.key === BOX && e.newValue) { Object.assign(data, JSON.parse(e.newValue)); changed(); }
+    if (place === "device" && e.key === BOX && e.newValue) { Object.assign(data, JSON.parse(e.newValue)); changed(); }
   });
   changed();
 }
@@ -104,6 +149,14 @@ export async function put(list, id, value) {
     await listOf(list).doc(id).set(value);
     return;
   }
+  if (place === "google") {
+    const old = data[list][id];
+    if (list === "log") for (const [day, some] of Object.entries(olderDays)) { delete some[id]; if (day === value.date) some[id] = value; }
+    send(cloud.put(list, id, value, old));
+    data[list] = { ...data[list], [id]: value };
+    changed();
+    return;
+  }
   data[list] = { ...data[list], [id]: value };
   saveDevice();
 }
@@ -113,20 +166,31 @@ export async function remove(list, id) {
     for (const day of Object.values(olderDays)) delete day[id];
     await listOf(list).doc(id).delete();
   }
+  if (place === "google" && data[list][id]) {
+    for (const day of Object.values(olderDays)) delete day[id];
+    send(cloud.remove(list, id, data[list][id]));
+  }
   data[list] = { ...data[list] };
   delete data[list][id];
-  if (place === "account") changed(); else saveDevice();
+  if (place === "device") saveDevice(); else changed();
 }
 
 export async function saveSettings(value) {
   if (place === "account") { await db.doc(home + "/settings").set(value); return; }
   data.settings = value;
+  if (place === "google") { send(cloud.saveSettings(value)); changed(); return; }
   saveDevice();
 }
 
 // only the last couple months load at the start, so grab older days when u go look at them
 export async function loadDay(key) {
-  if (place !== "account" || key >= addDays(dayKey(), -DAYS_LOADED) || olderDays[key]) return;
+  if (place === "device" || key >= addDays(dayKey(), -DAYS_LOADED) || olderDays[key]) return;
+  if (place === "google") {
+    olderDays[key] = await cloud.getDay(key);
+    data.log = { ...olderDays[key], ...data.log };
+    changed();
+    return;
+  }
   const snap = await listOf("log").where("date", "==", key).get();
   olderDays[key] = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
   data.log = { ...olderDays[key], ...data.log };

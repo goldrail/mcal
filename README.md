@@ -38,6 +38,10 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `helpers.js` | Small tools the other files share, plus the icons |
 | `foods.js` | Loads the foods and does the searching |
 | `store.js` | Saves your diary |
+| `cloud.js` | Google login, and saving your diary online with Firebase |
+| `login.js` | The Google button, logging out and deleting an account |
+| `firebase-config.js` | Says which Firebase project is yours. The Google button only shows up once this is filled in |
+| `lib/firebase.js` | Google's Firebase code, squished into one file. Don't edit this one |
 | `sw.js` | Lets the app open without wifi once it's on its own website |
 | `manifest.webmanifest`, `icons/` | The name and icon for a phone's home screen |
 | `fonts/` | Fredoka, the round font. It's free to use, and its license is in there |
@@ -51,6 +55,16 @@ Start with `app.js`, then `sheets.js`. Each page is one function, like `drawDiar
 `plan.js` works out what your body burns with the Mifflin-St Jeor formula and how active you are. A bulk adds enough to gain 0.25% or 0.5% of your weight a week. A cut takes off enough to lose about half a pound or 1 pound a week. It never goes under 1,500 calories, won't set a target below a healthy weight for your height, and only lets people under 18 maintain.
 
 To see the first-time questions again, go to More and press Change.
+
+## How Google login works
+
+It uses Firebase, which is Google's free service for logins and saving data. `tools/firebase/firestore.rules` is a copy of the rules that make sure people can only open their own diary. If you change it, paste it into Firestore > Rules in the [Firebase console](https://console.firebase.google.com/) too.
+
+`lib/firebase.js` is made from `tools/firebase/entry.js`. You only need this if you want a newer version of Firebase, and it needs Node.js:
+
+```
+npm i firebase esbuild && npx esbuild tools/firebase/entry.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outfile=lib/firebase.js
+```
 
 ## Add new UMich dishes
 
