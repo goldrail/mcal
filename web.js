@@ -4,7 +4,7 @@ import { NUTRIENTS } from "./foods.js";
 import { $, page, view, MEALS, icon, esc, round, small, nice, goals, entriesOn, addUp, dateText, dayName } from "./helpers.js";
 import { tag } from "./sheets.js";
 import { ring, bigRing } from "./parts.js";
-import { streakPill } from "./streak.js";
+import { streakPill, streakCard } from "./streak.js";
 import { dayNote, chomp, foodPic, MEAL_PICS } from "./fun.js";
 
 export function drawWebToday(goDay) {
@@ -36,6 +36,7 @@ export function drawWebToday(goDay) {
     <section class="hero sum">${bigRing(total.kcal, goal.kcal)}<div class="now"><p class="left"><b id="eaten">${round(Math.abs(left))}</b> calories ${left < 0 ? "over" : "left"}</p><p>${round(total.kcal)} of ${round(goal.kcal)} eaten</p><div class="says">${chomp(mood)}<p>${words}</p></div></div>
       <div class="macro3">${[["protein", "Protein"], ["carbs", "Carbs"], ["fat", "Fat"]].map(macro).join("")}</div>
       <div class="day-bar" role="img" aria-label="${byMeal.map(([m, k]) => `${m} ${round(k)} calories`).join(", ")}">${byMeal.map(([meal, k]) => (k ? `<div class="${meal}" style="width:${(k / width) * 100}%" title="${meal}: ${round(k)} calories"><i></i><span>${meal} ${round(k)}</span></div>` : "")).join("")}</div></section>
+    ${view.day === dayKey() ? streakCard() : ""}
     <div class="web-cols"><section class="card scroll"><table class="diary"><thead><tr><th>Food</th><th>Servings</th><th>Cal</th><th>Protein</th><th>Carbs</th><th>Fat</th><th></th></tr></thead>
       ${MEALS.map((meal, i) => `<tbody><tr class="group ${meal}"><th colspan="2">${MEAL_PICS[meal]}${meal}</th><th>${byMeal[i][1] ? round(byMeal[i][1]) : ""}</th><th colspan="4"><button class="soft" data-add="${meal}">Add food</button><button class="round" data-meal="${meal}" aria-label="More for ${meal.toLowerCase()}">${icon("dots")}</button></th></tr>${rows(meal)}</tbody>`).join("")}</table>
       <details class="more"><summary>All nutrients</summary><dl>${NUTRIENTS.slice(4).map(([k, name, unit]) => `<div><dt>${name}</dt><dd>${round(total[k])} ${unit}</dd></div>`).join("")}</dl><p class="note">Some foods don't list every nutrient, so these can come out low.</p></details></section>
