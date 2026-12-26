@@ -9,6 +9,7 @@ import { NUTRIENTS } from "./foods.js";
 import { $, sheet, icon, esc, round, goals, toast, save, openSheet } from "./helpers.js";
 import { AIMS, showWeight } from "./plan.js";
 import { look, useLook } from "./look.js";
+import { myName } from "./friends.js";
 import { googleButton, PRIVACY } from "./login.js";
 
 // ---------- the button that opens it ----------
@@ -44,6 +45,7 @@ const SCREENS = {
         <button class="line flip" data-streak><span>Characters, backgrounds and colors<small>Unlock more by logging your food</small></span>${icon("next")}</button></div>
       <h2>Goals</h2><div class="card">${go('data-setup="aim"', "flag", plan ? "Your plan" : "Make a plan", planText)}
         ${go('data-account="goals"', "target", "Daily goals", `${round(goal.kcal)} cal, ${round(goal.protein)} g protein, ${round(goal.carbs)} g carbs, ${round(goal.fat)} g fat`)}</div>
+      ${window.claude ? "" : `<h2>Friends</h2><div class="card">${go('data-goto="friends"', "people", myName() ? `@${myName()}` : "Pick a username", "Add friends and choose what they see")}</div>`}
       <h2>Preferences</h2><div class="card lines">${seg("units", "Weight in", units(), [["lb", "lb"], ["kg", "kg"]])}
         ${seg("week", "Week starts", data.settings.monday ? "mon" : "sun", [["sun", "Sunday"], ["mon", "Monday"]])}
         <div class="line"><label for="my-hall">My dining hall</label><span class="pick"><select id="my-hall"><option value="">All of them</option>${halls.map((h) => `<option ${h === myHall() ? "selected" : ""}>${esc(h)}</option>`).join("")}</select>${icon("down")}</span></div></div>

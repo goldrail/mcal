@@ -1,9 +1,67 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // u can only see and change ur own stuff
+    function loggedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function friendsWith(uid) {
+      return exists(/databases/$(db)/documents/links/$(pair(me(), uid)))
+        && get(/databases/$(db)/documents/links/$(pair(me(), uid))).data.status == 'friends';
+    }
+
+    // ur diary, weight and settings. only u can see and change these
     match /users/{uid}/{rest=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if loggedIn() && me() == uid;
+    }
+
+    // who has which username. 1 each, and nobody can take urs
+    match /usernames/{name} {
+      allow get: if loggedIn();
+      allow create: if loggedIn() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me()
+        && name.matches('^[a-z0-9_]{3,15}$')
+        && getAfter(/databases/$(db)/documents/people/$(me())).data.username == name;
+      allow delete: if loggedIn() && resource.data.uid == me()
+        && (!existsAfter(/databases/$(db)/documents/people/$(me())) || getAfter(/databases/$(db)/documents/people/$(me())).data.username != name);
+    }
+
+    // ur username and character. anyone logged in can look it up, but nobody can get a list of everyone
+    match /people/{uid} {
+      allow get: if loggedIn();
+      allow create, update: if loggedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['username', 'who', 'wear']) && request.resource.data.keys().hasAll(['username', 'who', 'wear'])
+        && request.resource.data.who is string && request.resource.data.who.size() <= 20
+        && request.resource.data.wear is string && request.resource.data.wear.size() <= 20
+        && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.username)).data.uid == me()
+        && (resource == null || resource.data.username == request.resource.data.username
+          || !existsAfter(/databases/$(db)/documents/usernames/$(resource.data.username)));
+      allow delete: if loggedIn() && me() == uid && !existsAfter(/databases/$(db)/documents/usernames/$(resource.data.username));
+    }
+
+    // 1 of these for every 2 people. status is asked, friends or blocked, and from is who asked or blocked
+    match /links/{id} {
+      allow read: if loggedIn() && me() in resource.data.members;
+      allow create: if loggedIn() && request.resource.data.keys().hasOnly(['members', 'from', 'status'])
+        && request.resource.data.members is list && request.resource.data.members.size() == 2 && me() in request.resource.data.members
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && id == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.resource.data.from == me() && request.resource.data.status == 'asked'
+        && exists(/databases/$(db)/documents/people/$(request.resource.data.members[0]))
+        && exists(/databases/$(db)/documents/people/$(request.resource.data.members[1]));
+      // only the person who got asked can say yes. either one can block
+      allow update: if loggedIn() && me() in resource.data.members && resource.data.status != 'blocked'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'from'])
+        && ((resource.data.status == 'asked' && resource.data.from != me() && request.resource.data.status == 'friends' && request.resource.data.from == resource.data.from)
+          || (request.resource.data.status == 'blocked' && request.resource.data.from == me()));
+      allow delete: if loggedIn() && me() in resource.data.members && (resource.data.status != 'blocked' || resource.data.from == me());
+    }
+
+    // what u let ur friends see
+    match /shared/{uid} {
+      allow get: if loggedIn() && (me() == uid || friendsWith(uid));
+      allow create, update: if loggedIn() && me() == uid && request.resource.data.keys().hasOnly(['streak', 'goals'])
+        && (!('streak' in request.resource.data) || request.resource.data.streak.keys().hasOnly(['count', 'total', 'skips', 'days', 'last']))
+        && (!('goals' in request.resource.data) || request.resource.data.goals.keys().hasOnly(['date', 'kcal', 'protein']));
+      allow delete: if loggedIn() && me() == uid;
     }
   }
 }

@@ -21,6 +21,7 @@ import { LOGIN_CLICKS } from "./login.js";
 import { says, scene, BUDDY_CLICKS } from "./characters.js";
 import { useLook, LOOK_CLICKS } from "./look.js";
 import { drawFace, refreshAccount, ACCOUNT_CLICKS } from "./account.js";
+import { drawFriends, checkFriends, onFriends, requests, progressTabs, FRIEND_CLICKS } from "./friends.js";
 import { needsSetup, openSetup, SETUP_CLICKS } from "./setup.js";
 
 // ---------- today ----------
@@ -83,7 +84,7 @@ function drawProgress() {
   const weights = Object.values(data.weights).sort((a, b) => a.date.localeCompare(b.date));
   const short = (d) => dateText(d, view.days === 7 ? { weekday: "short" } : { month: "numeric", day: "numeric" });
 
-  page.innerHTML = `<div class="top"><h1>Progress</h1><div class="seg" role="group" aria-label="How many days">${[7, 30].map((n) => `<button data-days="${n}" aria-pressed="${n === view.days}">${n} days</button>`).join("")}</div></div>
+  page.innerHTML = `${isWeb() ? '<div class="top"><h1>Progress</h1>' : `${progressTabs("progress")}<div class="top days-pick"><h2>Your days</h2>`}<div class="seg" role="group" aria-label="How many days">${[7, 30].map((n) => `<button data-days="${n}" aria-pressed="${n === view.days}">${n} days</button>`).join("")}</div></div>
   <div class="cols"><section>${planCard()}
     <div class="card pad"><h2>Calories</h2>
       <div class="big"><span><b>${logged.length ? round(avg("kcal")) : "0"}</b> a day on average</span></div>
@@ -139,6 +140,7 @@ const CLICKS = {
   ...STREAK_CLICKS,
   ...LOOK_CLICKS,
   ...BUDDY_CLICKS,
+  ...FRIEND_CLICKS,
   source(d) { finder.source = d.source; finder.group = ""; sheets.drawHits(); },
   group: (d) => sheets.openGroup(d.group),
   make: () => sheets.openMaker(),
@@ -185,13 +187,13 @@ document.addEventListener("keydown", (e) => {
 
 // ---------- start ----------
 
-const PAGES = { diary: drawDiary, dining: drawMenu, progress: drawProgress };
-const pageName = () => (PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "diary");
+const PAGES = { diary: drawDiary, dining: drawMenu, progress: drawProgress, friends: drawFriends };
+const pageName = () => { const name = location.hash.slice(1).split("/")[0]; return PAGES[name] ? name : "diary"; };
 
 function draw() {
   if (store.place === "loading") return;
   document.querySelectorAll("nav a").forEach((a) => {
-    if (a.hash === "#" + pageName()) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (a.hash === "#" + (pageName() === "friends" && !isWeb() ? "progress" : pageName())) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   document.body.dataset.page = pageName();
   useColor();
@@ -200,6 +202,8 @@ function draw() {
   PAGES[pageName()]();
   if (needsSetup()) { if (!sheet.open) openSetup(); } else sayHello();
   checkStreak();
+  checkFriends();
+  document.body.classList.toggle("asked", requests().length > 0);   // the little dot in the menu
 }
 
 onResize(draw);
@@ -207,7 +211,7 @@ onResize(draw);
 // when the data changes (like ur phone added something), draw again. but not if ur
 // in the middle of typing in a box, cuz that would erase it
 function dataChanged() {
-  if (document.activeElement?.id === "menu-find") return;
+  if (["menu-find", "friend-find", "username"].includes(document.activeElement?.id)) return;
   const keep = $("weight")?.value;
   draw();
   if (keep && $("weight") && !data.weights[dayKey()]) $("weight").value = keep;
@@ -225,6 +229,7 @@ function begin(saved = {}) {
 }
 
 addEventListener("hashchange", () => { if (sheet.open) closeSheet(); draw(); scrollTo(0, 0); });
+onFriends(() => { if (["menu-find", "friend-find", "username"].includes(document.activeElement?.id) && pageName() !== "friends") return; draw(); });
 useLook(undefined, false);
 // if u leave the app open overnight, go to the new day when u come back
 let lastToday = dayKey();

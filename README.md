@@ -43,6 +43,7 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `foods.js` | Loads the foods and does the searching |
 | `store.js` | Saves your diary |
 | `cloud.js` | Google login, and saving your diary online with Firebase |
+| `friends.js` | Usernames, adding friends, and what they can see |
 | `login.js` | The Google button, logging out and deleting an account |
 | `firebase-config.js` | Says which Firebase project is yours. The Google button only shows up once this is filled in |
 | `lib/firebase.js` | Google's Firebase code, squished into one file. Don't edit this one |
@@ -62,7 +63,9 @@ To see the first-time questions again, open your account and press Your plan.
 
 ## How Google login works
 
-It uses Firebase, which is Google's free service for logins and saving data. `tools/firebase/firestore.rules` is a copy of the rules that make sure people can only open their own diary. If you change it, paste it into Firestore > Rules in the [Firebase console](https://console.firebase.google.com/) too.
+It uses Firebase, which is Google's free service for logins and saving data. `tools/firebase/firestore.rules` is a copy of the rules that make sure people can only open their own diary, and that only friends see what you share. If you change it, paste it into Firestore > Rules in the [Firebase console](https://console.firebase.google.com/) too.
+
+Friends can see your streak and, if you turn it on, a percent of today's calorie and protein goals. They never get your weight or what you ate, because that isn't in the part they can open.
 
 `lib/firebase.js` is made from `tools/firebase/entry.js`. You only need this if you want a newer version of Firebase, and it needs Node.js:
 

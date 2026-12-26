@@ -9,7 +9,7 @@ const HEAD = "M50 17c24 0 40 15 40 36 0 20-17 33-40 33S10 73 10 53c0-21 16-36 40
 const muzzle = (color) => `<ellipse cx="50" cy="69" rx="18" ry="13" fill="${color}"/>`;
 const nose = '<path d="M43.500 61q6.500-3.500 13 0-1 6-6.500 6.500-5.500-.5-6.500-6.500z" fill="#2a1a12"/>';
 const head = (color) => `<path d="${HEAD}" fill="${color}"/>`;
-const WHO = {
+export const WHO = {
   chomp: { line: "#fff", back: '<circle cx="21" cy="29" r="12" fill="#5a3925"/><circle cx="79" cy="29" r="12" fill="#5a3925"/><circle cx="22" cy="30" r="6" fill="#d9a873"/><circle cx="78" cy="30" r="6" fill="#d9a873"/>',
     face: `${head("#5a3925")}<path d="M50 24c14 0 25 5 31 14-8-3-15-2-20 1-4 2-7 3-11 3s-7-1-11-3c-5-3-12-4-20-1 6-9 17-14 31-14z" fill="#e3b680"/>${muzzle("#f0d3a8")}${nose}` },
   acorn: { line: "#5b2d10", back: '<g class="tail"><path d="M74 88c18 2 31-9 31-27 0-13-9-17-8-29 1-9 8-12 8-12-17-5-29 8-27 26 1 12 6 18 2 27z" fill="#c9763a"/><path d="M82 82c10-2 15-9 14-20-1-9-8-15-7-27-6 8-5 17-1 26 3 8 1 15-6 21z" fill="#e8a468"/></g><path d="M16 34L17 6l21 16zM84 34L83 6 62 22z" fill="#b8652c"/><path d="M21 27l1-11 10 8zM79 27l-1-11-10 8z" fill="#f0c39a"/>',
@@ -42,7 +42,7 @@ const MOUTHS = {
   sleepy: '<path d="M46 72.500q4 2 8 0" stroke="#3a2418" stroke-width="2.600" fill="none" stroke-linecap="round"/>',
 };
 // stuff they can wear. u unlock it by logging (REWARDS in streak.js)
-const WEAR = {
+export const WEAR = {
   beanie: '<path d="M17 37C17 13 33 5 50 5s33 8 33 32z" fill="#2f6fb5"/><path d="M34 9c-5 7-7 15-7 24M50 5v28M66 9c5 7 7 15 7 24" stroke="#245a96" stroke-width="2.500" fill="none"/><rect x="13" y="29" width="74" height="12" rx="6" fill="#ffc72c"/><circle cx="50" cy="4" r="7" fill="#ffc72c"/>',
   shades: '<path d="M18 44h64v4H18z" fill="#15181d"/><path d="M21 44h27v7a12 12 0 0 1-12 11h-3a12 12 0 0 1-12-11zM52 44h27v7a12 12 0 0 1-12 11h-3a12 12 0 0 1-12-11z" fill="#15181d"/><path d="M27 49l6 0M58 49l6 0" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".7"/>',
   headphones: '<path d="M11 50C9 22 27 7 50 7s41 15 39 43" stroke="#e8e9ec" stroke-width="6" fill="none"/><rect x="3" y="42" width="15" height="25" rx="7" fill="#e2573f"/><rect x="82" y="42" width="15" height="25" rx="7" fill="#e2573f"/>',
