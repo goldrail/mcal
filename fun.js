@@ -1,12 +1,10 @@
-// fun.js = the logo, chomp, the little food drawings, and what the app says at the top of ur day
-
-import { data } from "./store.js";
+// fun.js = the logo, the little food drawings, and what the app says at the top of ur day
 
 // the logo is an m made of 2 arches
 export const logo = () => `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8.5" fill="#14365f" stroke="none"/><path d="M8 22.500v-7a4 4 0 0 1 8 0v7" stroke="#fff" stroke-width="3.4"/><path d="M16 15.500a4 4 0 0 1 8 0v7" stroke="#ffc72c" stroke-width="3.4"/></svg>`;
 
 // it never gets mad at u for eating
-// gives back [chomps mood, what he says]
+// gives back [the characters mood, what they say]
 export function dayNote({ kcal, goal, proteinLeft, isToday }) {
   if (!kcal) return isToday ? ["happy", "Hey! What did you eat today?"] : ["sleepy", "Nothing logged this day."];
   const part = kcal / goal;
@@ -15,39 +13,6 @@ export function dayNote({ kcal, goal, proteinLeft, isToday }) {
   if (proteinLeft <= 0) return ["yum", "You hit your protein goal. Nice work!"];
   return ["happy", `${part < 0.5 ? "Good start!" : "Looking good!"} ${proteinLeft} g of protein to go.`];
 }
-
-// ---------- chomp ----------
-// hes a wolverine cub. mood is happy, yum or sleepy. u can turn him off in settings
-const EYES = {
-  happy: '<g class="eyes"><circle cx="34" cy="51" r="7.2" fill="#fff"/><circle cx="66" cy="51" r="7.2" fill="#fff"/><circle cx="35" cy="51.5" r="4.9" fill="#1c130d"/><circle cx="65" cy="51.5" r="4.9" fill="#1c130d"/><circle cx="36.8" cy="49.6" r="1.6" fill="#fff"/><circle cx="66.8" cy="49.6" r="1.6" fill="#fff"/></g>',
-  yum: '<path d="M27 53q7-9 14 0M59 53q7-9 14 0" stroke="#fff" stroke-width="3.6"/>',
-  sleepy: '<path d="M27 51q7 6 14 0M59 51q7 6 14 0" stroke="#fff" stroke-width="3.4"/>',
-};
-const MOUTHS = {
-  happy: '<path d="M43 71q3.500 4 7 0 3.500 4 7 0" stroke="#3a2418" stroke-width="2.600"/>',
-  yum: '<path stroke="none" d="M42 70h16q-1 9-8 9t-8-9z" fill="#3a2418"/><path d="M46 77q4-3.500 8 0-1.500 2-4 2t-4-2z" fill="#f08a7a"/>',
-  sleepy: '<path d="M46 72.500q4 2 8 0" stroke="#3a2418" stroke-width="2.600"/>',
-};
-// stuff chomp can wear. u unlock it by logging (REWARDS in streak.js)
-const WEAR = {
-  beanie: '<path d="M17 37C17 13 33 5 50 5s33 8 33 32z" fill="#2f6fb5"/><path d="M34 9c-5 7-7 15-7 24M50 5v28M66 9c5 7 7 15 7 24" stroke="#245a96" stroke-width="2.500" fill="none"/><rect x="13" y="29" width="74" height="12" rx="6" fill="#ffc72c"/><circle cx="50" cy="4" r="7" fill="#ffc72c"/>',
-  shades: '<path d="M18 44h64v4H18z" fill="#15181d"/><path d="M21 44h27v7a12 12 0 0 1-12 11h-3a12 12 0 0 1-12-11zM52 44h27v7a12 12 0 0 1-12 11h-3a12 12 0 0 1-12-11z" fill="#15181d"/><path d="M27 49l6 0M58 49l6 0" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".7"/>',
-  headphones: '<path d="M11 50C9 22 27 7 50 7s41 15 39 43" stroke="#e8e9ec" stroke-width="6" fill="none"/><rect x="3" y="42" width="15" height="25" rx="7" fill="#e2573f"/><rect x="82" y="42" width="15" height="25" rx="7" fill="#e2573f"/>',
-  chef: '<path d="M27 32c-14-2-15-21 0-22C31-2 45-3 50 3c6-6 20-5 23 7 15 1 14 20 0 22z" fill="#fff"/><path d="M40 14v12M50 12v14M60 14v12" stroke="#d5d8de" stroke-width="2.500" stroke-linecap="round"/><rect x="25" y="25" width="50" height="11" rx="4" fill="#e9ebef"/>',
-  party: '<path d="M50-9l19 40q-19 7-38 0z" fill="#8f5fd0"/><path d="M42 8l19 7M36 21l30 11" stroke="#ffc72c" stroke-width="4"/><circle cx="50" cy="-8" r="6" fill="#f47e64"/>',
-  grad: '<path d="M27 19h46v14q-23 9-46 0z" fill="#232a36"/><path d="M50-1l43 16-43 16L7 15z" fill="#343d4d"/><path d="M50 15l33 6v15" stroke="#ffc72c" stroke-width="3" fill="none"/><circle cx="83" cy="38" r="4.500" fill="#ffc72c"/>',
-  crown: '<path d="M24 32L19 5l16 11L50-3l15 19L81 5l-5 27z" fill="#ffc72c"/><path d="M24 32q26 6 52 0l1-7q-27 6-54 0z" fill="#eba90c"/><circle cx="50" cy="19" r="4" fill="#e2573f"/><circle cx="33" cy="22" r="3" fill="#3f8fd2"/><circle cx="67" cy="22" r="3" fill="#3f8fd2"/>',
-};
-let on = "";
-export const setWear = (key) => { on = key; };
-export const chomp = (mood) => (data.settings.noChomp ? "" : drawChomp(mood, on));
-export const drawChomp = (mood = "happy", wear = "") => `<svg class="chomp" viewBox="0 0 100 100" stroke="none" aria-hidden="true">
-  <circle cx="21" cy="29" r="12" fill="#5a3925"/><circle cx="79" cy="29" r="12" fill="#5a3925"/><circle cx="22" cy="30" r="6" fill="#d9a873"/><circle cx="78" cy="30" r="6" fill="#d9a873"/>
-  <path d="M50 17c24 0 40 15 40 36 0 20-17 33-40 33S10 73 10 53c0-21 16-36 40-36z" fill="#5a3925"/>
-  <path d="M50 24c14 0 25 5 31 14-8-3-15-2-20 1-4 2-7 3-11 3s-7-1-11-3c-5-3-12-4-20-1 6-9 17-14 31-14z" fill="#e3b680"/>
-  <ellipse cx="50" cy="69" rx="18" ry="13" fill="#f0d3a8"/><path d="M43.500 61q6.500-3.500 13 0-1 6-6.500 6.500-5.500-.5-6.500-6.500z" fill="#2a1a12"/>
-  ${EYES[mood].replace("<path", '<path fill="none" stroke-linecap="round"')}<g fill="none" stroke-linecap="round">${MOUTHS[mood]}</g>
-  <path d="M22 80q28 15 56 0l3 8q-31 16-62 0z" fill="#ffc72c"/><path d="M62 88l10-3 4 12-9 1z" fill="#efb310"/>${WEAR[wear] || ""}</svg>`;
 
 // ---------- food drawings ----------
 // [color, the lines]. the color is just what kind of food it is: grain, meat, veg, drink, sweet or other

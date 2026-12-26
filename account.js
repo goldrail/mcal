@@ -40,8 +40,8 @@ const SCREENS = {
     const planText = !plan ? "Bulk, cut or maintain" : plan.aim === "keep" ? `Staying around ${showWeight(plan.start, me.units)}` : `${AIMS[plan.aim].name} to ${showWeight(plan.target, me.units)}`;
     return { title: "Account", html: `${whoAmI()}
       <h2>Look</h2><div class="card lines">${seg("look", "Theme", look, [["auto", "Auto"], ["light", `${icon("sun")}Light`], ["dark", `${icon("moon")}Dark`]])}
-        ${toggle("chomp", "Show Chomp", "The little wolverine", !data.settings.noChomp)}
-        <button class="line flip" data-streak><span>Color<small>Unlock more by logging your food</small></span>${icon("next")}</button></div>
+        ${toggle("chomp", "Show my character", "The one that talks on Today", !data.settings.noChomp)}
+        <button class="line flip" data-streak><span>Characters, backgrounds and colors<small>Unlock more by logging your food</small></span>${icon("next")}</button></div>
       <h2>Goals</h2><div class="card">${go('data-setup="aim"', "flag", plan ? "Your plan" : "Make a plan", planText)}
         ${go('data-account="goals"', "target", "Daily goals", `${round(goal.kcal)} cal, ${round(goal.protein)} g protein, ${round(goal.carbs)} g carbs, ${round(goal.fat)} g fat`)}</div>
       <h2>Preferences</h2><div class="card lines">${seg("units", "Weight in", units(), [["lb", "lb"], ["kg", "kg"]])}

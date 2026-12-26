@@ -3,17 +3,22 @@
 // u only ever get stuff for LOGGING. eating less never earns anything, thats on purpose
 import * as store from "./store.js";
 import { data, dayKey, addDays } from "./store.js";
-import { chomp, drawChomp, setWear } from "./fun.js";
+import { buddy, draw, scene, setLook, looks } from "./characters.js";
 import { smoothly, paintTop } from "./look.js";
 import { $, icon, sheet, openSheet, sheetTop, save, dateText, dayName, toast } from "./helpers.js";
 
 // how many days u have to log in total, and what u get. u keep these even if ur streak ends.
-// "wear" ones go on chomp (WEAR in fun.js) and "color" ones change the whole app (style.css)
+// who = a character, wear = something they put on, scene = a background, color = the whole app changes.
+// the drawings are in characters.js and the backgrounds and colors are in style.css
 export const REWARDS = [
-  [0, "navy", "Navy", "color"], [1, "beanie", "Beanie", "wear"], [2, "shades", "Shades", "wear"], [3, "arb", "Arb green", "color"],
-  [5, "headphones", "Headphones", "wear"], [7, "huron", "Huron blue", "color"], [10, "chef", "Chef hat", "wear"], [14, "brick", "Brick", "color"],
-  [21, "party", "Party hat", "wear"], [30, "plum", "Plum", "color"], [45, "grad", "Grad cap", "wear"], [60, "pine", "Pine", "color"],
-  [80, "crown", "Crown", "wear"], [100, "gold", "Gold", "color"],
+  [0, "navy", "Navy", "color"], [0, "chomp", "Chomp", "who", "wolverine"], [0, "plain", "Plain", "scene"],
+  [1, "beanie", "Beanie", "wear"], [2, "shades", "Shades", "wear"], [3, "arb", "Arb green", "color"], [4, "acorn", "Acorn", "who", "squirrel"],
+  [5, "headphones", "Headphones", "wear"], [6, "snow", "Snowfall", "scene"], [7, "huron", "Huron blue", "color"], [8, "puddle", "Puddle", "who", "duck"],
+  [10, "chef", "Chef hat", "wear"], [11, "leaves", "Falling leaves", "scene"], [12, "clover", "Clover", "who", "bunny"], [14, "brick", "Brick", "color"],
+  [16, "stars", "Starry night", "scene"], [18, "rusty", "Rusty", "who", "fox"], [21, "party", "Party hat", "wear"], [23, "bubbles", "Bubbles", "scene"],
+  [26, "bao", "Bao", "who", "panda"], [30, "plum", "Plum", "color"], [35, "fireflies", "Fireflies", "scene"], [40, "grad", "Grad cap", "wear"],
+  [50, "bolt", "Bolt", "who", "robot"], [55, "aurora", "Northern lights", "scene"], [60, "pine", "Pine", "color"], [70, "crown", "Crown", "wear"],
+  [80, "gameday", "Game day", "scene"], [90, "ember", "Ember", "who", "dragon"], [100, "gold", "Gold", "color"],
 ];
 const MAX_SKIPS = 2;
 
@@ -53,14 +58,21 @@ export const nextReward = (total) => REWARDS.find(([days]) => days > total);
 const plural = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
 // what each reward looks like in a sentence
-const theName = ([, , name, kind]) => (kind === "color" ? `the ${name} color` : name === "Shades" ? "shades for Chomp" : name === "Headphones" ? "headphones for Chomp" : `a ${name.toLowerCase()} for Chomp`);
-const picture = ([, key, , kind]) => (kind === "color" ? `<i class="swatch" data-theme="${key}"></i>` : `<i class="swatch bear">${drawChomp("happy", key)}</i>`);
+const theName = ([, , name, kind, animal]) => ({ color: `the ${name} color`, who: `${name} the ${animal}`, scene: `the ${name} background`, wear: /s$/.test(name) ? name.toLowerCase() : `a ${name.toLowerCase()}` })[kind];
+const PICTURES = {
+  color: (key) => `<i class="swatch" data-theme="${key}"></i>`, scene: (key) => `<i class="swatch mini-scene">${scene(key)}</i>`,
+  who: (key) => `<i class="swatch bear">${draw("happy", "", key)}</i>`, wear: (key) => `<i class="swatch bear">${draw("happy", key, looks().who)}</i>`,
+};
+const picture = ([, key, , kind]) => PICTURES[kind](key);
 const progress = (total, next) => {
   const before = [...REWARDS].reverse().find(([d]) => d <= total)[0];
   return `<i class="track"><b style="width:${Math.max(5, ((total - before) / (next[0] - before)) * 100)}%"></b></i>`;
 };
-// chomp wears whatever u picked, or the newest thing u unlocked if u never picked
-const wearing = (total) => data.settings.wear ?? ([...REWARDS].reverse().find(([d, , , kind]) => kind === "wear" && d <= total)?.[1] || "");
+// whats on right now. they wear whatever u picked, or the newest thing u unlocked if u never picked
+const using = (total) => ({
+  color: data.settings.color || "navy", who: data.settings.who || "chomp", scene: data.settings.scene || "plain",
+  wear: data.settings.wear ?? ([...REWARDS].reverse().find(([d, , , kind]) => kind === "wear" && d <= total)?.[1] || ""),
+});
 
 // ---------- on the page ----------
 
@@ -79,17 +91,19 @@ export function streakCard() {
 }
 
 export function openStreak() {
-  const s = streak(), today = dayKey(), next = nextReward(s.total), now = data.settings.color || "navy", on = wearing(s.total);
+  const s = streak(), today = dayKey(), next = nextReward(s.total), on = using(s.total);
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const box = (r) => {
-    const [days, key, name, kind] = r, open = s.total >= days, using = kind === "color" ? key === now : key === on;
-    return `<button data-${kind}="${key}" ${open ? "" : "disabled"} aria-pressed="${using}">${picture(r)}<span>${name}<small>${using ? (kind === "wear" ? "Wearing it" : "Using now") : open ? "Tap to use" : `${icon("lock")}Log ${plural(days)}`}</small></span></button>`;
+    const [days, key, name, kind] = r, open = s.total >= days, mine = on[kind] === key;
+    return `<button data-${kind}="${key}" ${open ? "" : "disabled"} aria-pressed="${mine}">${picture(r)}<span>${name}<small>${mine ? (kind === "wear" ? "Wearing it" : "Using now") : open ? "Tap to use" : `${icon("lock")}Log ${plural(days)}`}</small></span></button>`;
   };
   const list = (kind) => `<div class="colors">${REWARDS.filter((r) => r[3] === kind).map(box).join("")}</div>`;
   openSheet(`${sheetTop("Streak and rewards")}<div id="streak">
-    <div class="card pad flame-top">${chomp(s.loggedToday ? "yum" : "happy") || icon("flame")}<p><b>${plural(s.count)}</b>${s.count ? (s.loggedToday ? "in a row. Keep it going!" : "in a row. Log something today to keep it.") : "Log something today to start"}</p></div>
+    <div class="card pad flame-top">${buddy(s.loggedToday ? "yum" : "happy") || icon("flame")}<p><b>${plural(s.count)}</b>${s.count ? (s.loggedToday ? "in a row. Keep it going!" : "in a row. Log something today to keep it.") : "Log something today to start"}</p></div>
     ${next ? `<div class="card pad next-up">${picture(next)}<div><b>Next: ${next[2]}</b><small>${next[0] - s.total === 1 && !s.loggedToday ? "Log any food today to get it" : `${plural(next[0] - s.total)} of logging to go`}</small>${progress(s.total, next)}</div></div>` : ""}
-    <h2>For Chomp</h2>${list("wear")}
+    <h2>Characters</h2>${list("who")}
+    <h2>Backgrounds</h2>${list("scene")}
+    <h2>Things to wear</h2>${list("wear")}
     <h2>App colors</h2>${list("color")}
     <p class="note">You unlock these by logging food on different days, and you keep them even if your streak ends.</p>
     <h2>Your streak</h2>
@@ -100,11 +114,11 @@ export function openStreak() {
 
 // what u see when u unlock something
 function openWin(won) {
-  const { total, count } = streak(), next = nextReward(total), hat = won[3] === "wear";
-  openSheet(`${sheetTop("New reward")}<div class="pop-up"><div class="prize">${hat ? drawChomp("yum", won[1]) : picture(won)}</div>
+  const { total, count } = streak(), next = nextReward(total), [, key, , kind] = won;
+  openSheet(`${sheetTop("New reward")}<div class="pop-up"><div class="prize">${kind === "wear" ? draw("yum", key, looks().who) : kind === "who" ? draw("yum", "", key) : picture(won)}</div>
     <h1>You got ${theName(won)}!</h1><p>${total === 1 ? "That's day 1. Come back tomorrow for the next one." : `${plural(total)} logged${count > 1 ? ` and ${count} in a row` : ""}. Nice work!`}</p>
     ${next ? `<div class="card pad next-up">${picture(next)}<div><b>Next: ${next[2]}</b><small>${plural(next[0] - total)} of logging to go</small>${progress(total, next)}</div></div>` : ""}
-    <button class="main" data-${won[3]}="${won[1]}">${hat ? "Put it on" : "Use this color"}</button><button class="link" data-close>Maybe later</button></div>`, "low");
+    <button class="main" data-${kind}="${key}">${{ wear: "Put it on", who: `Switch to ${won[2]}`, scene: "Use this background", color: "Use this color" }[kind]}</button><button class="link" data-close>Maybe later</button></div>`, "low");
 }
 
 // says hi the first time u open the app each day, if u didnt log anything yet
@@ -122,7 +136,7 @@ export function sayHello() {
     if (loggedToday) return;
     const left = next && next[0] - total;
     const [title, text] = count ? [`Ready for day ${count + 1}?`, `You're at ${plural(count)} in a row.`] : total ? ["Good to see you!", "Everything you unlocked is still here. Log something to start a new streak."] : ["Get your first reward", "Log any food today and it's yours. There's more to unlock when you come back."];
-    openSheet(`<div class="bar" tabindex="-1"><i></i><h2></h2><button class="round" data-close aria-label="Close">${icon("close")}</button></div><div class="pop-up"><div class="prize">${chomp("happy") || icon("flame")}</div>
+    openSheet(`<div class="bar" tabindex="-1"><i></i><h2></h2><button class="round" data-close aria-label="Close">${icon("close")}</button></div><div class="pop-up"><div class="prize">${buddy("happy") || icon("flame")}</div>
       <h1>${title}</h1><p>${text}</p>
       ${next ? `<div class="card pad next-up">${picture(next)}<div><b>${left === 1 ? "Today's reward" : "Next"}: ${next[2]}</b><small>${left === 1 ? "Log any food to get it" : `${plural(left)} of logging to go`}</small>${progress(total, next)}</div></div>` : ""}
       <button class="main" data-add="">Log food</button><button class="link" data-close>Not now</button></div>`, "low");
@@ -130,8 +144,8 @@ export function sayHello() {
 }
 
 export function useColor() {
-  setWear(wearing(streak().total));
-  const key = data.settings.color || "navy";
+  const { color: key, ...rest } = using(streak().total);
+  setLook(rest);
   const root = document.documentElement, want = REWARDS.some((r) => r[1] === key && r[3] === "color") ? key : "navy";
   if (store.place === "loading" || (root.dataset.theme || "navy") === want) return;
   smoothly(() => { root.dataset.theme = want; paintTop(); });
@@ -156,7 +170,7 @@ export function checkStreak() {
   before = { today, logged: s.loggedToday, place: store.place };
 }
 
-// picking a reward. tapping what chomp has on takes it off
+// picking a reward. tapping what theyre already wearing takes it off
 const pick = (some) => save(() => store.saveSettings({ ...data.settings, ...some })).then((ok) => {
   if (!ok) return;
   const spot = $("streak") ? sheet.scrollTop : 0;
@@ -165,5 +179,7 @@ const pick = (some) => save(() => store.saveSettings({ ...data.settings, ...some
 export const STREAK_CLICKS = {
   streak: () => openStreak(),
   color: (d) => pick({ color: d.color }),
-  wear: (d) => pick({ wear: $("streak") && wearing(streak().total) === d.wear ? "" : d.wear, noChomp: false }),
+  scene: (d) => pick({ scene: d.scene }),
+  who: (d) => pick({ who: d.who, noChomp: false }),
+  wear: (d) => pick({ wear: $("streak") && using(streak().total).wear === d.wear ? "" : d.wear, noChomp: false }),
 };

@@ -14,10 +14,11 @@ import { finder } from "./sheets.js";
 import { drawMenu, menuMeal, MENU_CLICKS } from "./menu.js";
 import { drawWebToday } from "./web.js";
 import { bar, ring, bigRing, planCard } from "./parts.js";
-import { dayNote, chomp, foodPic, MEAL_PICS } from "./fun.js";
+import { dayNote, foodPic, MEAL_PICS } from "./fun.js";
 import { streakPill, streakCard, sayHello, useColor, checkStreak, rememberStreak, STREAK_CLICKS } from "./streak.js";
 import { showWeight, toLb } from "./plan.js";
 import { LOGIN_CLICKS } from "./login.js";
+import { says, scene, BUDDY_CLICKS } from "./characters.js";
 import { useLook, LOOK_CLICKS } from "./look.js";
 import { drawFace, refreshAccount, ACCOUNT_CLICKS } from "./account.js";
 import { needsSetup, openSetup, SETUP_CLICKS } from "./setup.js";
@@ -34,7 +35,7 @@ function drawDiary() {
   const week = Array.from({ length: 7 }, (_, i) => addDays(first, i));
   const [mood, words] = dayNote({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
 
-  page.innerHTML = `<div class="hero">
+  page.innerHTML = `<div class="hero">${scene()}
   <div class="top"><label class="date"><h1>${dayName(view.day)}${icon("down")}</h1><input type="date" id="day-pick" value="${view.day}" aria-label="Pick a day"></label>${streakPill()}</div>
   <div class="week">
     <button class="round" data-day="${addDays(view.day, -7)}" aria-label="Week before">${icon("back")}</button>
@@ -42,7 +43,7 @@ function drawDiary() {
       <span>${dateText(d, { weekday: "narrow" })}</span><i class="${logged.has(d) ? "yes" : ""}">${logged.has(d) ? icon("check") : toDate(d).getDate()}</i></button>`).join("")}
     <button class="round" data-day="${addDays(view.day, 7)}" aria-label="Week after">${icon("next")}</button></div>
   <div class="now">${bigRing(total.kcal, goal.kcal)}<div><p class="left"><b>${round(Math.abs(left))}</b>calories ${left < 0 ? "over" : "left"}</p><p><span id="eaten">${round(total.kcal)} cal</span> of ${round(goal.kcal)}</p></div></div>
-  <div class="says">${chomp(mood)}<p>${words}</p></div></div>
+  ${says(mood, words)}</div>
   ${view.day === dayKey() ? streakCard() : ""}
   <button class="rings" data-swap aria-label="${view.showLeft ? "Show how much you ate" : "Show how much is left"}">${MACROS.map(([k, name]) => { const more = goal[k] - total[k];
     return `<span class="card ${k}">${ring(k, total[k], goal[k])}<b>${view.showLeft ? round(Math.abs(more)) : round(total[k])} g</b><small>${name}${view.showLeft ? (more < 0 ? " over" : " left") : ` of ${round(goal[k])}`}</small></span>`; }).join("")}</button>
@@ -137,6 +138,7 @@ const CLICKS = {
   ...ACCOUNT_CLICKS,
   ...STREAK_CLICKS,
   ...LOOK_CLICKS,
+  ...BUDDY_CLICKS,
   source(d) { finder.source = d.source; finder.group = ""; sheets.drawHits(); },
   group: (d) => sheets.openGroup(d.group),
   make: () => sheets.openMaker(),

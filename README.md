@@ -31,7 +31,8 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `web.js` | The Today page on a computer, which looks different from the phone one |
 | `setup.js` | The questions you get the first time you open it |
 | `plan.js` | The math that turns your answers into calories and macros. All the numbers are at the top |
-| `fun.js` | The logo, Chomp and the little food drawings |
+| `fun.js` | The logo and the little food drawings |
+| `characters.js` | The characters, what they wear, and the moving backgrounds |
 | `streak.js` | Streaks, days off, the hello pop up and the rewards you unlock. The rewards list is at the top |
 | `parts.js` | The rings, bars and plan card that the phone and website both use |
 | `account.js` | The panel that slides in from the side: your account, goals and settings |

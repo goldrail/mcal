@@ -20,7 +20,7 @@ FOOD.update({row[0]: row for row in json.loads((DATA / "survey.json").read_text(
 SLICE = [("1 slice", 119), ("1 small slice", 85), ("1 big slice, like NY style", 170), ("1 whole 14 inch pizza", 950)]
 
 CATEGORIES = {
-    "Breakfast": {
+    "Eggs, cereal and pancakes": {
         "Egg, fried": ("g:f31105005", [("1 egg", 50)], "eggs over easy sunny side up"),
         "Egg, hard boiled": ("g:f31103010", [("1 egg", 50)], "eggs soft boiled poached"),
         "Scrambled eggs": ("g:f32129990", [("2 eggs", 120), ("1 egg", 60), ("1 cup", 135)], "egg omelet omelette"),
@@ -191,7 +191,7 @@ ALSO = {
     "Fountain drinks": "Drinks", "Juice and milk": "Drinks", "Coffee and hot drinks": "Drinks", "Ice cream": "Snacks and sweets",
 }
 BUILDS = {
-    "Breakfast": ["breakfast-sandwich", "oatmeal-bowl", "omelet-built-your-way", "waffle-with-toppings", "toast", "bagel", "cereal-with-milk", "yogurt-parfait"],
+    "Eggs, cereal and pancakes": ["breakfast-sandwich", "oatmeal-bowl", "omelet-built-your-way", "waffle-with-toppings", "toast", "bagel", "cereal-with-milk", "yogurt-parfait"],
     "Pizza, pasta and noodles": ["pasta-bowl-built-your-way"],
     "Burgers, sandwiches and tacos": ["burger-built-your-way", "chicken-sandwich-built-your-way", "deli-sandwich-built-your-way", "quesadilla", "nachos",
                                        "grilled-cheese", "peanut-butter-and-jelly", "tacos-built-your-way"],

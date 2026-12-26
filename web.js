@@ -5,7 +5,8 @@ import { $, page, view, MEALS, icon, esc, round, small, nice, goals, entriesOn, 
 import { tag } from "./sheets.js";
 import { ring, bigRing } from "./parts.js";
 import { streakPill, streakCard } from "./streak.js";
-import { dayNote, chomp, foodPic, MEAL_PICS } from "./fun.js";
+import { dayNote, foodPic, MEAL_PICS } from "./fun.js";
+import { says, scene } from "./characters.js";
 
 export function drawWebToday(goDay) {
   const list = entriesOn(view.day), total = addUp(list), goal = goals(), left = goal.kcal - total.kcal;
@@ -33,7 +34,7 @@ export function drawWebToday(goDay) {
       <label class="date"><h1>${dayName(view.day)}</h1><input type="date" id="day-pick" value="${view.day}" aria-label="Pick a day"></label>
       <button class="round" data-day="${addDays(view.day, 1)}" aria-label="Day after">${icon("next")}</button>
       ${view.day === dayKey() ? `<span>${dateText(view.day, { weekday: "long", month: "long", day: "numeric" })}</span>` : `<button class="link" data-day="${dayKey()}">Back to today</button>`}</div>${streakPill()}</div>
-    <section class="hero sum">${bigRing(total.kcal, goal.kcal)}<div class="now"><p class="left"><b id="eaten">${round(Math.abs(left))}</b> calories ${left < 0 ? "over" : "left"}</p><p>${round(total.kcal)} of ${round(goal.kcal)} eaten</p><div class="says">${chomp(mood)}<p>${words}</p></div></div>
+    <section class="hero sum">${scene()}${bigRing(total.kcal, goal.kcal)}<div class="now"><p class="left"><b id="eaten">${round(Math.abs(left))}</b> calories ${left < 0 ? "over" : "left"}</p><p>${round(total.kcal)} of ${round(goal.kcal)} eaten</p>${says(mood, words)}</div>
       <div class="macro3">${[["protein", "Protein"], ["carbs", "Carbs"], ["fat", "Fat"]].map(macro).join("")}</div>
       <div class="day-bar" role="img" aria-label="${byMeal.map(([m, k]) => `${m} ${round(k)} calories`).join(", ")}">${byMeal.map(([meal, k]) => (k ? `<div class="${meal}" style="width:${(k / width) * 100}%" title="${meal}: ${round(k)} calories"><i></i><span>${meal} ${round(k)}</span></div>` : "")).join("")}</div></section>
     ${view.day === dayKey() ? streakCard() : ""}

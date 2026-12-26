@@ -91,7 +91,7 @@ export function placeNote(name) {
 }
 export const ALWAYS_NOTE = "UMich doesn't post these on its menus, so the numbers are standard ones. Your hall might not have every flavor.";
 
-const TYPE_PICS = { "Breakfast": "breakfast", "Pizza, pasta and noodles": "pizza", "Burgers, sandwiches and tacos": "burger", "Chicken, meat and fish": "chicken",
+const TYPE_PICS = { "Eggs, cereal and pancakes": "breakfast", "Pizza, pasta and noodles": "pizza", "Burgers, sandwiches and tacos": "burger", "Chicken, meat and fish": "chicken",
   "Rice, bowls and soup": "bowl", "Fruits and veggies": "fruit", "Snacks and sweets": "sweet", "Drinks": "drink" };
 // before u type anything it shows shortcuts, ur favorites and what u ate lately
 function usuals(only) {
@@ -106,7 +106,9 @@ function usuals(only) {
   const tile = (name, pic, sub = "") => `<button data-group="${esc(name)}">${pic}<span>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
   const act = (what, ic, name) => `<button ${what}>${icon(ic)}${name}</button>`;
   const acts = only ? "" : `<div class="acts">${act("data-quickadd", "quick", "Quick add")}${act("data-make", "make", "Make a food")}${act("data-menus", "menu", "Dining menus")}</div>`;
-  const kinds = !only || only === "g" ? `<div class="head"><h3>Browse by type</h3></div><div class="tiles">${foods.categories.map(([name]) => tile(name, placePic(TYPE_PICS[name]))).join("")}</div>` : "";
+  // breakfast food goes first in the morning meal and near the end for the other ones
+  const [eggs, ...rest] = foods.categories, types = finder.meal === "Breakfast" ? foods.categories : [...rest.slice(0, 5), eggs, ...rest.slice(5)].filter(Boolean);
+  const kinds = !only || only === "g" ? `<div class="head"><h3>Browse by type</h3></div><div class="tiles">${types.map(([name]) => tile(name, placePic(TYPE_PICS[name]))).join("")}</div>` : "";
   const near = !only || only === "r" ? ["On campus", "Near campus"].map((area) => `<div class="head"><h3>${area}</h3></div><div class="tiles">${foods.places.filter((p) => p[4] === area).map(([name, where, pic]) =>
     tile(name, placePic(pic), area === "On campus" ? where.split(",")[0].replace("Michigan Union", "Union").replace("Pierpont Commons", "Pierpont") : "")).join("")}</div>`).join("") : "";
   const part = (name, some) => (some.length ? `<div class="head"><h3>${name}</h3></div>${list(some)}` : "");
