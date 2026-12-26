@@ -114,8 +114,9 @@ function shareSoon() {
 const face = (p, mood = "happy") => `<i class="swatch bear">${drawCharacter(mood, p.wear, p.who)}</i>`;
 const toggles = () => `<div class="card lines">${SHARE.map(([k, name, sub]) => `<button type="button" class="line flip" role="switch" aria-checked="${share()[k]}" data-share="${k}"><span>${name}<small>${sub}</small></span><i></i></button>`).join("")}</div>
   <p class="note">Friends never see your weight, your goals in numbers, or what you ate.</p>`;
-const nameForm = (now = "") => `<form id="name-form"><label class="numbox name-box"><i>@</i><input id="username" value="${esc(now)}" maxlength="15" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="username" aria-label="Username"></label>
-  <p id="name-no" class="note" role="status">3 to 15 letters, numbers or underscores.</p><button class="main">${now ? "Save" : "Get this username"}</button></form>`;
+const HOW_LONG = "3 to 15 letters, numbers or underscores.";
+const nameForm = (now = "") => `<form id="name-form"><label class="numbox name-box"><i>@</i><input id="username" value="${esc(now)}" maxlength="15" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="username" aria-label="Username"><span id="name-mark"></span></label>
+  <p id="name-no" class="note" role="status">${HOW_LONG}</p><div id="name-ideas" class="ideas"></div><button class="main">${now ? "Save" : "Get this username"}</button></form>`;
 
 // their streak ends if they missed more days than they had saved up, even if they havent opened the app since
 function liveStreak({ count, skips, last }) {
@@ -124,31 +125,43 @@ function liveStreak({ count, skips, last }) {
   for (let d = addDays(last, 1); d < dayKey(); d = addDays(d, 1)) if (++missed > skips) return 0;
   return count;
 }
+// a dot for each of the last 7 days
+const weekOf = () => Array.from({ length: 7 }, (_, i) => addDays(dayKey(), i - 6));
+const weekDots = (days) => `<span class="week-dots" role="img" aria-label="Logged ${weekOf().filter((d) => days.includes(d)).length} of the last 7 days">${weekOf().map((d) => `<i class="${days.includes(d) ? "on" : ""}"></i>`).join("")}</span>`;
+const daysIn = (p) => (p.shared?.streak ? weekOf().filter((d) => p.shared.streak.days.includes(d)).length : -1);
+function myCard() {
+  const s = streak(), days = weekOf().filter((d) => s.days.has(d)), today = days.includes(dayKey());
+  return `<li><div class="friend you">${face(looks(), today ? "yum" : "happy")}<span><b>You</b>${weekDots(days)}<small>${s.count ? `${icon("flame")}${plural(s.count)} in a row${today ? ", logged today" : ""}` : "No streak right now"}</small></span>${today ? "" : '<button class="soft" data-add="">Log food</button>'}</div></li>`;
+}
 const plural = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 function friendCard(p) {
   const { streak: s, goals: g } = p.shared || {}, today = dayKey(), count = s && liveStreak(s), logged = s?.days.includes(today);
   return `<li><button class="friend" data-friend="${esc(p.uid)}">${face(p, logged ? "yum" : "happy")}<span><b>@${esc(p.username)}</b>
-    <small>${s ? (count ? `${icon("flame")}${plural(count)} in a row${logged ? ", logged today" : ""}` : "No streak right now") : "Not sharing their streak"}</small>
+    ${s ? weekDots(s.days) : ""}<small>${s ? (count ? `${icon("flame")}${plural(count)} in a row${logged ? ", logged today" : ""}` : "No streak right now") : "Not sharing their streak"}</small>
     ${g?.date === today ? `<span class="bars">${[["kcal", "Calories"], ["protein", "Protein"]].map(([k, name]) => `<span><i class="track"><b class="${k}" style="width:${g[k]}%"></b></i><em>${name} ${g[k]}%</em></span>`).join("")}</span>` : ""}</span>${icon("next")}</button></li>`;
 }
+
+// links look like #friends/theirname
+const invitedBy = () => { const name = location.hash.split("/")[1] || ""; return /^[a-z0-9_]{3,15}$/.test(name) ? name : ""; };
 
 const box = (title, text, extra = "") => `<div class="card pad empty"><div class="trio">${["acorn", "chomp", "puddle"].map((who) => drawCharacter("yum", "", who)).join("")}</div><h2>${title}</h2><p>${text}</p>${extra}</div>`;
 function body() {
   if (window.claude) return box("Friends is on the website", "Usernames and friends need a Google login, so they only work there.", `<a class="main" href="${SITE}#friends" target="_blank" rel="noopener">Open the website</a>`);
-  if (store.place !== "google") return box("Keep each other going", "Log in to pick a username and add your friends. You choose what they can see.", `${googleButton()}<p class="note">${PRIVACY}</p>`);
+  if (store.place !== "google") return box(invitedBy() ? `@${invitedBy()} invited you` : "Keep each other going", "Log in to pick a username and add your friends. You choose what they can see.", `${googleButton()}<p class="note">${PRIVACY}</p>`);
   if (state === "off") return box("Friends isn't switched on yet", "The website is ready, but the new rules still need to go into Firebase.", '<button class="soft" data-refriend>Check again</button>');
   if (state === "broken") return box("Couldn't load your friends", "Check your connection and try again.", '<button class="soft" data-refriend>Try again</button>');
   if (state !== "ready" && !loadedAt) return '<p class="wait">Finding your friends…</p>';
-  if (!me) return `<div class="narrow"><div class="card pad">${face({ ...looks() })}<h2 class="big-head">Pick a username</h2><p class="note">This is how friends find you. People who are logged in can see it with your character, but not your real name or email.</p>${nameForm()}</div>
+  if (!me) return `<div class="narrow">${invitedBy() ? `<p class="hint">@${invitedBy()} invited you. Pick a username and you can add them.</p>` : ""}<div class="card pad">${face({ ...looks() })}<h2 class="big-head">Pick a username</h2><p class="note">This is how friends find you. People who are logged in can see it with your character, but not your real name or email.</p>${nameForm()}</div>
     <h2>What friends can see</h2>${toggles()}</div>`;
   const friends = people.filter((p) => p.status === "friends"), waiting = people.filter((p) => p.status === "asked" && p.mine), asks = requests();
-  const invited = decodeURIComponent(location.hash.split("/")[1] || "").replace(/[^a-z0-9_]/g, "");
-  return `<div class="cols"><section><div class="card pad my-name">${face(looks())}<div><b>@${esc(me.username)}</b><small>${friends.length === 1 ? "1 friend" : `${friends.length} friends`}</small></div><button class="soft" data-friendset>Edit</button></div>
-      <h2>Add a friend</h2><form id="friend-form" class="search"><i>@</i><input id="friend-find" value="${invited && invited !== me.username ? esc(invited) : ""}" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="their username" aria-label="Their username"><button class="soft">Add</button></form>
+  const from = invitedBy(), old = people.find((p) => p.username === from);
+  const invite = from && from !== me.username && !old ? `<div class="card pad invited">${drawCharacter("yum", "", "chomp")}<div><b>@${from} invited you</b><small>See each other's streaks.</small></div><button class="soft accept" data-addback="${from}">Add</button><button class="round" data-noinvite aria-label="No thanks">${icon("close")}</button></div>` : "";
+  return `${invite}<div class="cols"><section><div class="card pad my-name">${face(looks())}<div><b>@${esc(me.username)}</b><small>${friends.length === 1 ? "1 friend" : `${friends.length} friends`}</small></div><button class="soft" data-friendset>Edit</button></div>
+      <h2>Add a friend</h2><form id="friend-form" class="search"><i>@</i><input id="friend-find" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="their username" aria-label="Their username"><button class="soft">Add</button></form>
       <button class="link invite" data-invite>${icon("upload")}Send them your link</button>
       ${asks.length ? `<h2>Wants to be friends</h2><ul class="card people">${asks.map((p) => `<li>${face(p)}<b>@${esc(p.username)}</b><button class="soft accept" data-accept="${esc(p.uid)}">Accept</button><button class="round" data-unfriend="${esc(p.uid)}" data-how="no" aria-label="Decline @${esc(p.username)}">${icon("close")}</button></li>`).join("")}</ul>` : ""}
       ${waiting.length ? `<h2>Waiting for them</h2><ul class="card people">${waiting.map((p) => `<li>${face(p)}<b>@${esc(p.username)}</b><button class="soft" data-unfriend="${esc(p.uid)}" data-how="cancel">Cancel</button></li>`).join("")}</ul>` : ""}</section>
-    <section><h2>Your friends</h2>${friends.length ? `<ul class="card people">${friends.map(friendCard).join("")}</ul>` : box("No friends here yet", "Add someone by their username, or send them your link.")}</section></div>`;
+    <section><h2>${friends.length ? "The last 7 days" : "Your friends"}</h2>${friends.length ? `<ul class="card people">${myCard()}${[...friends].sort((a, b) => daysIn(b) - daysIn(a)).map(friendCard).join("")}</ul>` : box("No friends here yet", "Add someone by their username, or send them your link.")}</section></div>`;
 }
 
 export function drawFriends() {
@@ -160,46 +173,80 @@ export function drawFriends() {
 export const progressTabs = (now) => `<div class="top"><h1>${now === "friends" ? "Friends" : "Progress"}</h1></div>
   <div class="seg sides" role="group" aria-label="Progress or friends">${[["progress", "My progress"], ["friends", "Friends"]].map(([k, name]) => `<button data-goto="${k}" aria-pressed="${k === now}">${name}${k === "friends" && requests().length ? `<em class="count">${requests().length}</em>` : ""}</button>`).join("")}</div>`;
 
+// after u pick a name in the pop up
+function showNext() {
+  const { who, wear } = looks();
+  openSheet(`${sheetTop("")}<div class="pop-up"><div class="prize">${drawCharacter("yum", wear, who)}</div><h1>Hi, @${esc(me.username)}!</h1>
+    <p>Logging is easier with friends. Send yours a link and you can see each other's streaks.</p><button class="main" data-invite>Send your link</button>
+    <button class="soft" data-goto="friends">Add a friend by username</button><button class="link" data-close>Done</button></div>`, "low");
+}
+
 let nameWait;
 function hookUp() {
-  if ($("name-form")) $("name-form").onsubmit = claim;
+  if ($("name-form")) { $("name-form").onsubmit = claim; if (!me) showIdeas(); }
   if ($("username")) $("username").oninput = (e) => {
     e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
     const name = e.target.value;
     clearTimeout(nameWait);
-    if (name.length < 3 || name === me?.username) { say("3 to 15 letters, numbers or underscores."); return; }
+    if (name.length < 3 || name === me?.username) { say(HOW_LONG); return; }
+    say("Checking…");
     nameWait = setTimeout(async () => {
-      const owner = TAKEN.includes(name) ? "taken" : await cloud.whoIs(name).catch(() => null);
-      if ($("username")?.value === name) say(owner ? `@${name} is taken` : `@${name} is free`, !!owner);
+      let owner;
+      try { owner = TAKEN.includes(name) || await cloud.whoIs(name); } catch { if ($("username")?.value === name) say("Couldn't check that name. Try again."); return; }
+      if ($("username")?.value !== name) return;     // they kept typing
+      if (owner) sayTaken(name); else say(`@${name} is free`, "good");
     }, 400);
   };
   if ($("friend-form")) $("friend-form").onsubmit = add;
 }
-const say = (text, bad = false) => { if ($("name-no")) { $("name-no").textContent = text; $("name-no").classList.toggle("oops", bad); } };
+function say(text, how = "") {      // how is good, bad or nothing
+  if (!$("name-no")) return;
+  $("name-no").textContent = text;
+  $("name-no").className = `note ${how}`;
+  $("name-mark").innerHTML = how ? icon(how === "good" ? "check" : "close") : "";
+  $("name-mark").className = how;
+}
+function sayTaken(name) {
+  say(`@${name} is taken`, "bad");
+  const n = () => 10 + Math.floor(Math.random() * 90);
+  showIdeas([`${name.slice(0, 13)}${n()}`, `the_${name}`.slice(0, 15), `${name.slice(0, 10)}_eats`, `${name.slice(0, 12)}_${n()}`]);
+}
+// names nobody has yet, so u can just tap one
+const FIRST = ["hungry", "snacky", "cozy", "lucky", "speedy", "sunny", "mellow", "golden", "crispy", "sleepy"], SECOND = ["fox", "panda", "otter", "duck", "bunny", "noodle", "waffle", "taco", "mango", "bagel"];
+const any = (list) => list[Math.floor(Math.random() * list.length)];
+async function showIdeas(list = Array.from({ length: 5 }, () => `${any(FIRST)}_${any(SECOND)}`)) {
+  const box = $("name-ideas"), names = [...new Set(list)];
+  const taken = await Promise.all(names.map((n) => cloud.whoIs(n).catch(() => "?")));
+  if (!box?.isConnected) return;
+  const free = names.filter((n, i) => !taken[i]).slice(0, 3);
+  box.innerHTML = free.length ? `<span>Try</span>${free.map((n) => `<button type="button" data-idea="${n}">${n}</button>`).join("")}` : "";
+}
 
 async function claim(e) {
   e.preventDefault();
   const name = $("username").value.trim().toLowerCase(), b = e.target.querySelector(".main");
-  if (!/^[a-z0-9_]{3,15}$/.test(name)) { say("Use 3 to 15 letters, numbers or underscores.", true); return; }
+  if (!/^[a-z0-9_]{3,15}$/.test(name)) { say(`Use ${HOW_LONG}`, "bad"); return; }
   if (name === me?.username) { closeSheet(); return; }
   b.disabled = true;
   try {
-    if (TAKEN.includes(name) || await cloud.whoIs(name)) { say(`@${name} is taken`, true); return; }
+    if (TAKEN.includes(name) || await cloud.whoIs(name)) { sayTaken(name); return; }
     const { who, wear } = looks(), next = { username: name, who, wear };
     await cloud.savePerson(next, me);
     me = next;
-    if (sheet.open) closeSheet();
-    toast(`You're @${name}`);
+    if (asking) showNext();
+    else { if (sheet.open) closeSheet(); toast(`You're @${name}`); }
     redraw(); shareSoon();
   } catch (err) {
     console.error(err);
-    say(off(err) ? `Couldn't get @${name}. Someone may have just taken it.` : "That didn't save. Try again.", true);
+    say(off(err) ? `Couldn't get @${name}. Someone may have just taken it.` : "That didn't save. Try again.", "bad");
   } finally { b.disabled = false; }
 }
 
-async function add(e) {
+function add(e) {
   e.preventDefault();
-  const name = $("friend-find").value.trim().toLowerCase().replace(/^@/, "");
+  return ask($("friend-find").value.trim().toLowerCase().replace(/^@/, ""));
+}
+async function ask(name) {
   if (!name) return;
   if (name === me.username) { toast("That's you!"); return; }
   const known = people.find((p) => p.username === name);
@@ -225,7 +272,7 @@ async function go(work, done, oops = "That didn't work. Try again.") {
 
 function openFriend(uid) {
   const p = people.find((x) => x.uid === uid), { streak: s, goals: g } = p.shared || {};
-  const week = Array.from({ length: 7 }, (_, i) => addDays(dayKey(), i - 6));
+  const week = weekOf();
   openSheet(`${sheetTop(`@${esc(p.username)}`)}<div class="pop-up"><div class="prize">${drawCharacter("yum", p.wear, p.who)}</div>
     ${s ? `<h1>${plural(liveStreak(s))} in a row</h1><p>${plural(s.total)} logged in total</p><div class="card pad"><div class="days7">${week.map((d) => { const yes = s.days.includes(d); return `<span class="${yes ? "yes" : ""}" aria-label="${dayName(d)}: ${yes ? "logged" : "not logged"}">${dateText(d, { weekday: "narrow" })}<i>${yes ? icon("check") : ""}</i></span>`; }).join("")}</div></div>` : "<p>They aren't sharing their streak.</p>"}
     ${g?.date === dayKey() ? `<p>Today: ${g.kcal}% of their calorie goal and ${g.protein}% of their protein goal.</p>` : ""}
@@ -241,7 +288,10 @@ function openEdit() {
 
 const nameOf = (uid) => people.find((p) => p.uid === uid)?.username || "them";
 export const FRIEND_CLICKS = {
-  goto: (d) => { location.hash = d.goto; },
+  goto: (d) => { if (sheet.open) closeSheet(); location.hash = d.goto; },
+  idea(d) { $("username").value = d.idea; $("username").dispatchEvent(new Event("input")); },
+  addback: (d) => ask(d.addback),
+  noinvite: () => { history.replaceState(null, "", "#friends"); redraw(); },
   refriend: () => load(),
   friend: (d) => openFriend(d.friend),
   friendset: () => openEdit(),

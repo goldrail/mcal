@@ -496,7 +496,7 @@ dialog.drawer[open] { animation-name: slide; } @keyframes slide { from { transfo
 /* ---------- friends ---------- */
 .web-only { display: none; }
 .friends .narrow { max-width: 520px; margin: 0 auto; } .friends h2:not(.card h2) { margin: 22px 4px 8px; } .friends section > h2:first-child { margin-top: 0; }
-.name-box { margin: 14px 0 4px; } .name-box i { font: 600 25px var(--head); margin-right: 2px; } .oops { color: var(--bad); } #name-form .main { width: 100%; margin-top: 10px; }
+.name-box { margin: 14px 0 4px; } .name-box i { font: 600 25px var(--head); margin-right: 2px; } #name-form .main { width: 100%; margin-top: 10px; }
 .my-name { display: flex; align-items: center; gap: 14px; } .my-name > div { flex: 1; min-width: 0; } .my-name b { font: 600 20px var(--head); overflow-wrap: anywhere; } .friends .swatch, .edit-me .swatch { width: 50px; height: 50px; border-radius: 15px; } .friends .narrow .swatch { width: 74px; height: 74px; margin-bottom: 10px; border-radius: 20px; }
 #friend-form { padding-right: 7px; } #friend-form i { font-style: normal; font-weight: 600; margin-right: -6px; } .invite { display: inline-flex; align-items: center; gap: 6px; } .invite .i { width: 19px; }
 .people li { display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 14px; } .people li + li { border-top: 1px solid var(--line); } .people li > b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; } .people li:has(.friend) { padding: 0; }
@@ -510,3 +510,9 @@ dialog.drawer[open] { animation-name: slide; } @keyframes slide { from { transfo
 @media (min-width: 900px) { .web-only { display: flex; } .asked nav a[href="#progress"]::after { content: none; } .asked nav a[href="#friends"]::after { content: ""; position: absolute; top: 18px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--pop); } }
 .pop-up [data-how="remove"] { margin-top: 16px; }
 .ask-name .numbox { text-align: left; } .ask-name #name-form .main { margin-top: 10px; }
+#name-no.bad, #name-mark.bad { color: var(--bad); } #name-no.good, #name-mark.good { color: light-dark(#1d7a5a, #74d3aa); } #name-mark { display: grid; } #name-mark .i { width: 24px; }
+.ideas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 40px; margin: 8px 0 2px; } .ideas span { color: var(--dim); font-size: 14px; } .ideas button { padding: 0 13px; height: 40px; border-radius: 20px; background: var(--soft); color: var(--main-ink); font-weight: 600; font-size: 14.5px; } .ask-name .ideas { justify-content: center; }
+.pop-up .soft { width: 100%; justify-content: center; min-height: 48px; margin-top: 10px; }
+.invited { display: flex; align-items: center; gap: 13px; margin-bottom: 16px; } .invited > div { flex: 1; min-width: 0; } .invited b { font-weight: 600; overflow-wrap: anywhere; } .invited small { display: block; } .invited .buddy { width: 52px; height: 52px; flex: none; }
+.week-dots { display: flex; gap: 5px; margin: 5px 0 4px; } .week-dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--track, var(--line)); } .week-dots i.on { background: var(--main); } .friend small { display: block; }
+.hint { padding: 12px 15px; margin-bottom: 14px; border-radius: 13px; background: light-dark(#fff1c4, #3b321a); font-weight: 600; } .ideas:empty { min-height: 0; margin: 0; }
