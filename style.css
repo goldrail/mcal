@@ -459,7 +459,7 @@ dialog.drawer[open] { animation-name: slide; } @keyframes slide { from { transfo
 .sides { display: flex; margin-bottom: 14px; } .sides button { flex: 1; padding: 0 8px; font-size: 15px; }
 .web-menu aside .sides { margin: 8px 0 4px; } .web-menu aside .sides button { font-size: 13.5px; padding: 0 4px; }
 /* keeps the "Added" message off the button */
-#sheet:has(.pop-up) #toast { bottom: auto; top: calc(20px + env(safe-area-inset-top)); }
+#sheet:has(.pop-up) #toast, #sheet.setup #toast { bottom: auto; top: calc(20px + env(safe-area-inset-top)); }
 
 /* ---------- characters that move ---------- */
 .says button { flex: none; border-radius: 16px; } .says .buddy { display: block; } .says .jump { animation: jump .6s ease; }
@@ -516,3 +516,6 @@ dialog.drawer[open] { animation-name: slide; } @keyframes slide { from { transfo
 .invited { display: flex; align-items: center; gap: 13px; margin-bottom: 16px; } .invited > div { flex: 1; min-width: 0; } .invited b { font-weight: 600; overflow-wrap: anywhere; } .invited small { display: block; } .invited .buddy { width: 52px; height: 52px; flex: none; }
 .week-dots { display: flex; gap: 5px; margin: 5px 0 4px; } .week-dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--track, var(--line)); } .week-dots i.on { background: var(--main); } .friend small { display: block; }
 .hint { padding: 12px 15px; margin-bottom: 14px; border-radius: 13px; background: light-dark(#fff1c4, #3b321a); font-weight: 600; } .ideas:empty { min-height: 0; margin: 0; }
+.friend > span > em { font-style: normal; font-size: 14px; color: var(--dim); margin-left: 7px; } .people li > div:not(.friend) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .people li > div > b { font-weight: 600; } .people li small { display: block; }
+.pop-up > .at { margin: -8px 0 8px; } .name-box input { min-width: 0; } #me-form h2 { margin: 16px 4px 8px; } #me-form .foot { margin-top: 18px; } [aria-busy="true"] { opacity: .6; }
+.edit-me .item > span { flex: 1; }

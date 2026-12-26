@@ -9,13 +9,13 @@ import { NUTRIENTS } from "./foods.js";
 import { $, sheet, icon, esc, round, goals, toast, save, openSheet } from "./helpers.js";
 import { AIMS, showWeight } from "./plan.js";
 import { look, useLook } from "./look.js";
-import { myName } from "./friends.js";
+import { myName, userBox, hookName, takeName } from "./friends.js";
 import { googleButton, PRIVACY } from "./login.js";
 
 // ---------- the button that opens it ----------
 const person = () => (store.place === "google" ? cloud.user() : null);
 const face = () => {
-  const name = person()?.displayName || person()?.email;
+  const name = data.settings.name || person()?.displayName || person()?.email;
   return `<span class="face">${name ? esc([...name][0].toUpperCase()) : icon("person")}</span>`;
 };
 export function drawFace() { $("me").innerHTML = `${face()}<span>You</span>`; }
@@ -27,11 +27,12 @@ const toggle = (what, name, sub, on) => `<button class="line flip" role="switch"
 const units = () => data.settings.me?.units || "lb";
 const myHall = () => { const picked = data.settings.menu?.halls; return picked ? (picked.length === 1 ? picked[0] : "") : data.settings.hall || ""; };
 
+const editMe = () => `<div class="card">${go('data-account="profile"', "person", person() ? "Name and username" : "Your name", person() ? "Change either one any time" : "")}</div>`;
 function whoAmI() {
   const me = person();
-  if (me) return `<div class="who">${face()}<div><h3>${esc(me.displayName || "Logged in")}</h3><small>${esc(me.email || "")}</small></div></div>`;
-  if (store.place === "account") return `<div class="who">${face()}<div><h3>Your diary</h3><small>Saved to your Claude account</small></div></div>`;
-  return `<div class="who">${face()}<div><h3>Not logged in</h3><small>Your diary is only on this device</small></div></div>
+  if (me) return `<div class="who">${face()}<div><h3>${esc(data.settings.name || me.displayName || "Logged in")}</h3><small>${myName() ? `@${esc(myName())}` : esc(me.email || "")}</small></div></div>${editMe()}`;
+  if (store.place === "account") return `<div class="who">${face()}<div><h3>${esc(data.settings.name || "Your diary")}</h3><small>Saved to your Claude account</small></div></div>${editMe()}`;
+  return `<div class="who">${face()}<div><h3>${esc(data.settings.name || "Not logged in")}</h3><small>Your diary is only on this device</small></div></div>${editMe()}
     ${cloud.canLogin ? `${googleButton()}<p class="note">${PRIVACY}</p>` : ""}`;
 }
 
@@ -54,6 +55,11 @@ const SCREENS = {
         ${go('data-account="about"', "info", "About mcal", "Where the numbers come from")}</div>
       ${person() ? `<div class="card">${go("data-logout", "out", "Log out")}</div><button class="link danger" data-askdelete>Delete my account</button>` : ""}` };
   },
+
+  profile: () => ({ title: person() ? "Name and username" : "Your name", back: true, html: `<form id="me-form"><h2>Name</h2><label class="numbox name-box"><input id="my-name" maxlength="30" autocomplete="given-name" value="${esc(data.settings.name || "")}" placeholder="Your name" aria-label="Your name"></label>
+      <p class="note">${person() ? "Friends see this. Other people can have the same name." : "Only you see this."}</p>
+      ${myName() ? `<h2>Username</h2>${userBox(myName())}<p class="note">Only one person can have each username. If you change yours, your friends stay, but someone else can take the old one.</p>` : person() ? `<button type="button" class="soft" data-setup="join">Pick a username</button>` : ""}
+      ${person() ? `<p class="note">Logged in as ${esc(person().email || "")}. Only you see that.</p>` : ""}<div class="foot"><p id="me-no" role="alert"></p><button class="main">Save</button></div></form>` }),
 
   goals() {
     const goal = goals();
@@ -78,6 +84,7 @@ export function showAccount(screen = "main", keepSpot = false) {
     <div id="account">${s.html}</div>`, "drawer");
   sheet.scrollTop = spot;
   if ($("goal-form")) $("goal-form").onsubmit = saveGoals;
+  if ($("me-form")) { $("me-form").onsubmit = saveMe; if ($("username")) hookName(); }
   if ($("my-hall")) $("my-hall").onchange = (e) => change({ menu: { ...data.settings.menu, halls: e.target.value ? [e.target.value] : [] } });
   if ($("restore")) $("restore").onchange = async (e) => {
     try { store.restore(await e.target.files[0].text()); toast("Backup loaded"); } catch { toast("That file isn't a mcal backup"); }
@@ -89,6 +96,18 @@ export function refreshAccount() {
 }
 
 const change = (some) => save(() => store.saveSettings({ ...data.settings, ...some }));
+
+async function saveMe(e) {
+  e.preventDefault();
+  const name = $("my-name").value.replace(/\s+/g, " ").trim(), b = e.target.querySelector(".main");
+  if (!name) { $("me-no").textContent = "Type your name, or a nickname."; return; }
+  b.disabled = true;
+  try {
+    // username first, cuz thats the one that can go wrong
+    if ($("username") && (await takeName($("username").value)) !== "ok") return;
+    if (await change({ name })) { showAccount(); toast("Saved"); }
+  } finally { b.disabled = false; }
+}
 
 async function saveGoals(e) {
   e.preventDefault();

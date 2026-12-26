@@ -29,7 +29,7 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `style.css` | Colors, sizes and layout. Change the colors at the top |
 | `app.js` | Draws the phone pages and handles clicks |
 | `web.js` | The Today page on a computer, which looks different from the phone one |
-| `setup.js` | The questions you get the first time you open it |
+| `setup.js` | Joining: your name, your username, then the health questions |
 | `plan.js` | The math that turns your answers into calories and macros. All the numbers are at the top |
 | `fun.js` | The logo and the little food drawings |
 | `characters.js` | The characters, what they wear, and the moving backgrounds |
@@ -43,7 +43,7 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `foods.js` | Loads the foods and does the searching |
 | `store.js` | Saves your diary |
 | `cloud.js` | Google login, and saving your diary online with Firebase |
-| `friends.js` | Usernames, adding friends, and what they can see |
+| `friends.js` | Usernames (only one person can have each), adding friends, and what they can see |
 | `login.js` | The Google button, logging out and deleting an account |
 | `firebase-config.js` | Says which Firebase project is yours. The Google button only shows up once this is filled in |
 | `lib/firebase.js` | Google's Firebase code, squished into one file. Don't edit this one |

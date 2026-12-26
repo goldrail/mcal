@@ -8,13 +8,22 @@ import { $, sheet, icon, esc, round, save, toast, openSheet, closeSheet, dateTex
 import { AIMS, MOVES, PACES, LOWEST, makePlan, allowed, lowestTarget, targetProblem, showWeight, toLb, fromLb } from "./plan.js";
 import { logo } from "./fun.js";
 import { buddy } from "./characters.js";
-import { canLogin } from "./cloud.js";
+import { canLogin, user } from "./cloud.js";
+import { loaded, noUsername, cantAsk, myName, userBox, hookName, takeName, showNext } from "./friends.js";
 import { googleButton, login, PRIVACY } from "./login.js";
 
 let a = {}, at = "hi", closed = false;
-const order = () => ["hi", "aim", "you", "size", "move", ...(a.aim === "keep" ? [] : ["target"]), "plan"];
+let joining = false, hello = false, did = {};
+const google = () => store.place === "google";
+const noName = () => !data.settings.name && (google() || !data.settings.skippedSetup);
+const noPlan = () => !data.settings.plan && !data.settings.skippedSetup;
+// joining goes name, then username (if ur logged in), then the health questions. it skips whatever u already did
+const order = () => [
+  ...(joining ? [...(hello ? ["hi"] : []), ...(noName() || did.name ? ["name"] : []), ...((google() && !myName() && !cantAsk()) || did.user ? ["user"] : [])] : []),
+  ...(!joining || noPlan() ? ["aim", "you", "size", "move", ...(a.aim === "keep" ? [] : ["target"]), "plan"] : []),
+];
 
-export const needsSetup = () => !closed && !data.settings.plan && !data.settings.skippedSetup;
+export const needsSetup = () => !closed && (noName() || noUsername() || noPlan());
 
 // starts with what u said last time, so u dont have to type it all again
 function fillIn() {
@@ -22,18 +31,29 @@ function fillIn() {
   const last = Object.values(data.weights).sort((x, y) => y.date.localeCompare(x.date))[0];
   a = { units: "lb", ...me, sex: me.sex || "", lb: last?.lb || me.lb, aim: plan.aim || "", pace: plan.pace || "slow", target: plan.aim && plan.aim !== "keep" ? plan.target : null };
 }
-export function openSetup(from = "hi") { fillIn(); at = from; show(); }
+export function openSetup(from = "join") {
+  fillIn();
+  joining = from === "join"; did = {};
+  hello = joining && !google() && noName() && noPlan();
+  at = joining ? order()[0] : from;
+  if (at) show();
+}
 
 const choice = (key, value, name, about, on) => `<button class="choice" data-pick="${key}" data-value="${value}" aria-pressed="${on}"><span><b>${name}</b><small>${about}</small></span></button>`;
 const box = (id, value, unit, label) => `<label class="numbox"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(value ?? "")}" aria-label="${label}"><i>${unit}</i></label>`;
 const switcher = (key, list, now) => `<div class="seg wide" role="group">${list.map(([v, name]) => `<button data-pick="${key}" data-value="${v}" data-stay aria-pressed="${v === now}">${name}</button>`).join("")}</div>`;
 
 const STEPS = {
-  hi: () => ({ big: true, title: "Welcome to mcal", sub: "Answer a few quick questions and we'll work out how much to eat for your goal. It takes about a minute.",
+  hi: () => ({ big: true, title: "Welcome to mcal", sub: canLogin ? "Log in to get your own username, add friends and use mcal on all your devices." : "Answer a few quick questions and we'll work out how much to eat for your goal. It takes about a minute.",
     html: canLogin && store.place !== "google" ? `${googleButton()}<p class="note">${PRIVACY}</p>` : "",
     next: canLogin && store.place !== "google" ? "Set up without an account" : "Let's go", quiet: canLogin && store.place !== "google", skip: true }),
 
-  aim: () => ({ title: "What are you going for?", html: Object.entries(AIMS).map(([k, x]) => choice("aim", k, x.name, x.about, a.aim === k)).join("") }),
+  name: () => ({ title: "What's your name?", sub: canLogin ? "This is what your friends see. It's fine if someone else has the same name." : "",
+    html: `<label class="numbox name-box"><input id="s-name" maxlength="30" autocomplete="given-name" value="${esc(data.settings.name || (user()?.displayName || "").split(" ")[0])}" placeholder="Your name" aria-label="Your name"></label>`, next: "Next" }),
+
+  user: () => ({ title: "Pick a username", sub: "Only one person can have each username. Friends use it to find you, and they'll see your name and character, not your email.", html: userBox(myName()), next: "Next" }),
+
+  aim: () => ({ title: "What are you going for?", skip: joining, html: Object.entries(AIMS).map(([k, x]) => choice("aim", k, x.name, x.about, a.aim === k)).join("") }),
 
   you: () => ({ title: "A bit about you", html: `<h3>How old are you?</h3>${box("s-age", a.age, "years", "Your age in years")}
     <h3>Which formula should we use?</h3>${switcher("sex", [["m", "Male"], ["f", "Female"], ["x", "In between"]], a.sex)}<p class="note">Calorie formulas come in male and female versions. Pick the one that fits your body best.</p>`, next: "Next" }),
@@ -81,6 +101,7 @@ function show() {
     <div class="foot"><p id="setup-no" role="alert"></p>${s.next ? `<button class="main ${s.quiet ? "quiet" : ""}">${s.next}</button>` : ""}${s.skip ? '<button type="button" class="link" data-setupskip>Skip for now</button>' : ""}</div></form>`, "setup");
   $("setup").onsubmit = (e) => { e.preventDefault(); next(); };
   sheet.querySelectorAll("#setup button:not(.main)").forEach((b) => { b.type = "button"; });
+  if (at === "user") hookName();
   if ($("s-target")) $("s-target").oninput = () => { a.target = toLb(num("s-target"), a.units); $("paces").innerHTML = paces(); $("setup-no").textContent = ""; };
 }
 
@@ -97,8 +118,10 @@ function read() {
   }
 }
 
+const tidy = (text) => text.replace(/\s+/g, " ").trim();
 // says whats wrong with the answers, or nothing if theyre fine
 function problem() {
+  if (at === "name" && !tidy($("s-name").value)) return "Type your name, or a nickname.";
   if (at === "aim" && !a.aim) return "Pick one to keep going.";
   if (at === "you") {
     if (!(a.age >= 13 && a.age <= 110)) return a.age > 0 && a.age < 13 ? "mcal is for people 13 and up." : "Type your age, like 19.";
@@ -115,18 +138,48 @@ function problem() {
   return "";
 }
 
-function next() {
+let busy = false;
+async function next() {
+  if (busy) return;
+  busy = true;
+  $("setup").querySelector(".main")?.setAttribute("aria-busy", "true");
+  try { await forward(); } finally { busy = false; $("setup")?.querySelector(".main")?.removeAttribute("aria-busy"); }
+}
+async function forward() {
   read();
   const no = problem();
   if (no) { $("setup-no").textContent = no; return; }
+  if (at === "name") {
+    const name = tidy($("s-name").value);
+    if (!(await save(() => store.saveSettings({ ...data.settings, name })))) return;
+    did.name = true;
+    if (google()) await loaded();
+  }
+  if (at === "user") {
+    const how = await takeName($("username").value);
+    if (how !== "ok") {
+      // dont trap anybody here if the internet isnt working
+      if (how === "broken" && !$("setup")?.querySelector("[data-later]")) $("setup")?.querySelector(".foot").insertAdjacentHTML("beforeend", '<button type="button" class="link" data-later>Do this later</button>');
+      return;
+    }
+    did.user = true;
+  }
+  if (!sheet.open || !$("setup")) return;     // they closed it while it was saving
   // some goals arent safe for everyone, so change it and say why
   const stop = a.aim && (at === "size" || at === "you") && (at === "size" || a.age < 18) ? allowed(at === "you" ? { ...a, ft: 5, in: 9, lb: 160 } : a, a.aim) : "";
   if (stop) { a.aim = "keep"; a.target = null; }
-  if (at === "plan") { finish(); return; }
-  const steps = order();
-  at = steps[steps.indexOf(at) + 1];
-  show();
+  if (at === "plan") { await finish(); return; }
+  onward();
   if (stop) $("setup").querySelector("h1").insertAdjacentHTML("beforebegin", `<p class="card text heads-up">${stop} We switched your goal to maintain.</p>`);
+}
+
+function onward() {
+  const steps = order(), to = steps[steps.indexOf(at) + 1];
+  if (to) { at = to; show(); } else allDone();
+}
+function allDone() {
+  closed = true;
+  if (did.user && myName()) showNext(); else { closeSheet(); if (did.name) toast(`Hi, ${data.settings.name}!`); }
 }
 
 async function savePlan(p) {
@@ -139,6 +192,7 @@ async function savePlan(p) {
 }
 async function finish() {
   if (!(await savePlan(makePlan(a, a)))) return;
+  if (joining && did.user) { allDone(); return; }
   closeSheet();
   toast("Your plan is set. You can change it in your account.");
 }
@@ -156,10 +210,19 @@ export const SETUP_CLICKS = {
   setup: (d) => openSetup(d.setup || "aim"),
   refresh: () => refreshPlan(),
   // if u already did the questions on another device, u dont have to do them again
-  google: () => login(() => {
-    if (!needsSetup() && (data.settings.plan || !sheet.classList.contains("setup"))) { closeSheet(); return; }
-    if (sheet.open) { fillIn(); at = "aim"; show(); }
-  }),
+  async google() {
+    const typed = data.settings.name;      // the name u typed before u logged in
+    const keepName = async () => { if (typed && google() && !data.settings.name) await store.saveSettings({ ...data.settings, name: typed }); };
+    await login(async () => {
+      closed = false;
+      await keepName();
+      await loaded();
+      if (needsSetup()) openSetup(); else if (sheet.classList.contains("setup")) closeSheet();
+    });
+    await keepName();
+    if (google()) closed = false;    // so it asks after the "move your diary" question too
+  },
+  later: () => { did.user = false; const steps = order(); at = steps[steps.indexOf("user") + 1]; if (at) show(); else { closed = true; closeSheet(); } },
   setupback() { read(); const s = order(); at = s[Math.max(0, s.indexOf(at) - 1)]; show(); },
   setupskip() { closed = true; closeSheet(); save(() => store.saveSettings({ ...data.settings, skippedSetup: true })); },
   move(d) { a.target = toLb(Math.round(fromLb(a.target || a.lb, a.units)) + Number(d.move), a.units); $("s-target").value = fromLb(a.target, a.units); $("s-target").oninput(); },
@@ -176,4 +239,7 @@ export const SETUP_CLICKS = {
   },
 };
 // if u press escape, dont ask again till u open it next time
-sheet.addEventListener("close", () => { if (sheet.classList.contains("setup")) closed = true; });
+sheet.addEventListener("close", () => {
+  if (sheet.classList.contains("setup")) closed = true;
+  else setTimeout(() => { if (store.place !== "loading" && !sheet.open && needsSetup()) openSetup(); }, 400);
+});

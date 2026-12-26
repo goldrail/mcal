@@ -1,4 +1,4 @@
-// friends.js = usernames, adding friends, and what they can see
+// friends.js = usernames (only 1 person can have each one), adding friends, and what they can see
 //
 // friends NEVER see ur weight, what u ate or how many calories. just the 2 things u can turn on (SHARE)
 import * as store from "./store.js";
@@ -8,7 +8,6 @@ import { $, page, sheet, icon, esc, goals, toast, save, openSheet, closeSheet, s
 import { draw as drawCharacter, looks, WHO, WEAR } from "./characters.js";
 import { streak } from "./streak.js";
 import { googleButton, PRIVACY } from "./login.js";
-import { needsSetup } from "./setup.js";
 
 const SITE = "https://goldrail.github.io/mcal/";
 const SHARE = [["streak", "My streak", "Days in a row and which days you logged"], ["goals", "How close I am to my goals", "A percent for calories and protein today, never the real numbers"]];
@@ -32,11 +31,17 @@ const clean = (some) => some && {
   streak: some.streak && { count: num(some.streak.count, 9999), total: num(some.streak.total, 9999), skips: num(some.streak.skips, 2), last: day(some.streak.last), days: Array.isArray(some.streak.days) ? some.streak.days.map(day).filter(Boolean) : [] },
   goals: some.goals && { date: day(some.goals.date), kcal: num(some.goals.kcal, 100), protein: num(some.goals.protein, 100) },
 };
-const cleanLooks = (p) => ({ username: String(p.username), who: Object.hasOwn(WHO, p.who) ? p.who : "chomp", wear: Object.hasOwn(WEAR, p.wear) ? p.wear : "" });
+const cleanLooks = (p) => ({ username: String(p.username), name: String(p.name || "").slice(0, 30), who: Object.hasOwn(WHO, p.who) ? p.who : "chomp", wear: Object.hasOwn(WEAR, p.wear) ? p.wear : "" });
 
 // gets everything again. each friend is 2 reads, and the free plan has 50,000 a day
-async function load() {
-  if (state === "loading") return;
+let going = null;
+const load = () => (going ??= getAll().finally(() => { going = null; }));
+// waits till we know if u have a username
+export const loaded = () => (state === "new" || going ? load() : Promise.resolve());
+export const noUsername = () => store.place === "google" && state === "ready" && !me;
+export const cantAsk = () => state === "off" || state === "broken";
+
+async function getAll() {
   const first = state === "new";
   state = "loading";
   try {
@@ -55,31 +60,9 @@ async function load() {
 // app.js calls this every time it draws. it checks for friend requests once, then keeps what u share up to date
 export function checkFriends() {
   if (store.place !== "google") return;
-  askSoon();
   if (state === "new") load();
   else if (state === "ready" && me) shareSoon();
 }
-
-// asks for a username once, after u log in and finish the first questions.
-// if they say not now it doesnt ask again, but the friends page still has it
-const shouldAsk = () => store.place === "google" && state === "ready" && !me && !data.settings.askedName && !needsSetup() && !location.hash.startsWith("#friends");
-let asking = false, askWait;
-function askSoon() {
-  clearTimeout(askWait);
-  if (shouldAsk()) askWait = setTimeout(() => {
-    if (!shouldAsk() || sheet.open || document.hidden) return;
-    asking = true;
-    openSheet(`${sheetTop("")}<div class="pop-up ask-name"><div class="prize">${drawCharacter("yum", looks().wear, looks().who)}</div><h1>Pick a username</h1>
-      <p>Friends use it to find you. People can see it with your character, but not your real name or email.</p>${nameForm()}<button class="link" data-close>Not now</button></div>`, "low");
-    hookUp();
-  }, 700);
-}
-sheet.addEventListener("close", () => {
-  if (asking) {
-    asking = false;
-    if (!me) store.saveSettings({ ...data.settings, askedName: true }).catch(console.error);
-  } else askSoon();
-});
 
 // ---------- sharing ----------
 
@@ -104,7 +87,8 @@ function shareSoon() {
     const now = whatToShare(), text = JSON.stringify(now), { who, wear } = looks();
     try {
       if (text !== sent) { sent = text; await cloud.saveShared(now); }
-      if (me.who !== who || me.wear !== wear) { const next = { username: me.username, who, wear }; await cloud.savePerson(next, me); me = next; }
+      const name = data.settings.name || "";
+      if (me.who !== who || me.wear !== wear || (namesOk && (me.name || "") !== name)) await saveMe({ username: me.username, name, who, wear });
     } catch (e) { sent = ""; console.error(e); }
   }, 1500);
 }
@@ -115,8 +99,10 @@ const face = (p, mood = "happy") => `<i class="swatch bear">${drawCharacter(mood
 const toggles = () => `<div class="card lines">${SHARE.map(([k, name, sub]) => `<button type="button" class="line flip" role="switch" aria-checked="${share()[k]}" data-share="${k}"><span>${name}<small>${sub}</small></span><i></i></button>`).join("")}</div>
   <p class="note">Friends never see your weight, your goals in numbers, or what you ate.</p>`;
 const HOW_LONG = "3 to 15 letters, numbers or underscores.";
-const nameForm = (now = "") => `<form id="name-form"><label class="numbox name-box"><i>@</i><input id="username" value="${esc(now)}" maxlength="15" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="username" aria-label="Username"><span id="name-mark"></span></label>
-  <p id="name-no" class="note" role="status">${HOW_LONG}</p><div id="name-ideas" class="ideas"></div><button class="main">${now ? "Save" : "Get this username"}</button></form>`;
+export const userBox = (now = "") => `<label class="numbox name-box"><i>@</i><input id="username" value="${esc(now)}" maxlength="15" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="username" aria-label="Username"><span id="name-mark"></span></label>
+  <p id="name-no" class="note" role="status">${HOW_LONG}</p><div id="name-ideas" class="ideas"></div>`;
+const called = (p) => esc(p.name || `@${p.username}`);
+const both = (p) => (p.name ? `<b>${esc(p.name)}</b><small>@${esc(p.username)}</small>` : `<b>@${esc(p.username)}</b>`);
 
 // their streak ends if they missed more days than they had saved up, even if they havent opened the app since
 function liveStreak({ count, skips, last }) {
@@ -136,7 +122,7 @@ function myCard() {
 const plural = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 function friendCard(p) {
   const { streak: s, goals: g } = p.shared || {}, today = dayKey(), count = s && liveStreak(s), logged = s?.days.includes(today);
-  return `<li><button class="friend" data-friend="${esc(p.uid)}">${face(p, logged ? "yum" : "happy")}<span><b>@${esc(p.username)}</b>
+  return `<li><button class="friend" data-friend="${esc(p.uid)}">${face(p, logged ? "yum" : "happy")}<span><b>${called(p)}</b>${p.name ? `<em>@${esc(p.username)}</em>` : ""}
     ${s ? weekDots(s.days) : ""}<small>${s ? (count ? `${icon("flame")}${plural(count)} in a row${logged ? ", logged today" : ""}` : "No streak right now") : "Not sharing their streak"}</small>
     ${g?.date === today ? `<span class="bars">${[["kcal", "Calories"], ["protein", "Protein"]].map(([k, name]) => `<span><i class="track"><b class="${k}" style="width:${g[k]}%"></b></i><em>${name} ${g[k]}%</em></span>`).join("")}</span>` : ""}</span>${icon("next")}</button></li>`;
 }
@@ -151,16 +137,15 @@ function body() {
   if (state === "off") return box("Friends isn't switched on yet", "The website is ready, but the new rules still need to go into Firebase.", '<button class="soft" data-refriend>Check again</button>');
   if (state === "broken") return box("Couldn't load your friends", "Check your connection and try again.", '<button class="soft" data-refriend>Try again</button>');
   if (state !== "ready" && !loadedAt) return '<p class="wait">Finding your friends…</p>';
-  if (!me) return `<div class="narrow">${invitedBy() ? `<p class="hint">@${invitedBy()} invited you. Pick a username and you can add them.</p>` : ""}<div class="card pad">${face({ ...looks() })}<h2 class="big-head">Pick a username</h2><p class="note">This is how friends find you. People who are logged in can see it with your character, but not your real name or email.</p>${nameForm()}</div>
-    <h2>What friends can see</h2>${toggles()}</div>`;
+  if (!me) return box("You need a username first", "It's how friends find you. Nobody else can have the same one.", '<button class="main" data-setup="join">Pick a username</button>');
   const friends = people.filter((p) => p.status === "friends"), waiting = people.filter((p) => p.status === "asked" && p.mine), asks = requests();
   const from = invitedBy(), old = people.find((p) => p.username === from);
   const invite = from && from !== me.username && !old ? `<div class="card pad invited">${drawCharacter("yum", "", "chomp")}<div><b>@${from} invited you</b><small>See each other's streaks.</small></div><button class="soft accept" data-addback="${from}">Add</button><button class="round" data-noinvite aria-label="No thanks">${icon("close")}</button></div>` : "";
-  return `${invite}<div class="cols"><section><div class="card pad my-name">${face(looks())}<div><b>@${esc(me.username)}</b><small>${friends.length === 1 ? "1 friend" : `${friends.length} friends`}</small></div><button class="soft" data-friendset>Edit</button></div>
+  return `${invite}<div class="cols"><section><div class="card pad my-name">${face(looks())}<div><b>${called({ ...me, name: data.settings.name })}</b><small>${data.settings.name ? `@${esc(me.username)}, ` : ""}${friends.length === 1 ? "1 friend" : `${friends.length} friends`}</small></div><button class="soft" data-friendset>Edit</button></div>
       <h2>Add a friend</h2><form id="friend-form" class="search"><i>@</i><input id="friend-find" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="their username" aria-label="Their username"><button class="soft">Add</button></form>
       <button class="link invite" data-invite>${icon("upload")}Send them your link</button>
-      ${asks.length ? `<h2>Wants to be friends</h2><ul class="card people">${asks.map((p) => `<li>${face(p)}<b>@${esc(p.username)}</b><button class="soft accept" data-accept="${esc(p.uid)}">Accept</button><button class="round" data-unfriend="${esc(p.uid)}" data-how="no" aria-label="Decline @${esc(p.username)}">${icon("close")}</button></li>`).join("")}</ul>` : ""}
-      ${waiting.length ? `<h2>Waiting for them</h2><ul class="card people">${waiting.map((p) => `<li>${face(p)}<b>@${esc(p.username)}</b><button class="soft" data-unfriend="${esc(p.uid)}" data-how="cancel">Cancel</button></li>`).join("")}</ul>` : ""}</section>
+      ${asks.length ? `<h2>Wants to be friends</h2><ul class="card people">${asks.map((p) => `<li>${face(p)}<div>${both(p)}</div><button class="soft accept" data-accept="${esc(p.uid)}">Accept</button><button class="round" data-unfriend="${esc(p.uid)}" data-how="no" aria-label="Decline @${esc(p.username)}">${icon("close")}</button></li>`).join("")}</ul>` : ""}
+      ${waiting.length ? `<h2>Waiting for them</h2><ul class="card people">${waiting.map((p) => `<li>${face(p)}<div>${both(p)}</div><button class="soft" data-unfriend="${esc(p.uid)}" data-how="cancel">Cancel</button></li>`).join("")}</ul>` : ""}</section>
     <section><h2>${friends.length ? "The last 7 days" : "Your friends"}</h2>${friends.length ? `<ul class="card people">${myCard()}${[...friends].sort((a, b) => daysIn(b) - daysIn(a)).map(friendCard).join("")}</ul>` : box("No friends here yet", "Add someone by their username, or send them your link.")}</section></div>`;
 }
 
@@ -173,17 +158,17 @@ export function drawFriends() {
 export const progressTabs = (now) => `<div class="top"><h1>${now === "friends" ? "Friends" : "Progress"}</h1></div>
   <div class="seg sides" role="group" aria-label="Progress or friends">${[["progress", "My progress"], ["friends", "Friends"]].map(([k, name]) => `<button data-goto="${k}" aria-pressed="${k === now}">${name}${k === "friends" && requests().length ? `<em class="count">${requests().length}</em>` : ""}</button>`).join("")}</div>`;
 
-// after u pick a name in the pop up
-function showNext() {
+// after u join
+export function showNext() {
   const { who, wear } = looks();
-  openSheet(`${sheetTop("")}<div class="pop-up"><div class="prize">${drawCharacter("yum", wear, who)}</div><h1>Hi, @${esc(me.username)}!</h1>
-    <p>Logging is easier with friends. Send yours a link and you can see each other's streaks.</p><button class="main" data-invite>Send your link</button>
+  openSheet(`${sheetTop("")}<div class="pop-up"><div class="prize">${drawCharacter("yum", wear, who)}</div><h1>You're in, ${esc(data.settings.name || "@" + me.username)}!</h1>
+    <p>You're @${esc(me.username)}. Send friends your link and you can see each other's streaks.</p><button class="main" data-invite>Send your link</button>
     <button class="soft" data-goto="friends">Add a friend by username</button><button class="link" data-close>Done</button></div>`, "low");
 }
 
 let nameWait;
-function hookUp() {
-  if ($("name-form")) { $("name-form").onsubmit = claim; if (!me) showIdeas(); }
+export function hookName() {
+  if (!me) showIdeas(ideasFor(data.settings.name));
   if ($("username")) $("username").oninput = (e) => {
     e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
     const name = e.target.value;
@@ -197,6 +182,8 @@ function hookUp() {
       if (owner) sayTaken(name); else say(`@${name} is free`, "good");
     }, 400);
   };
+}
+function hookUp() {
   if ($("friend-form")) $("friend-form").onsubmit = add;
 }
 function say(text, how = "") {      // how is good, bad or nothing
@@ -214,7 +201,11 @@ function sayTaken(name) {
 // names nobody has yet, so u can just tap one
 const FIRST = ["hungry", "snacky", "cozy", "lucky", "speedy", "sunny", "mellow", "golden", "crispy", "sleepy"], SECOND = ["fox", "panda", "otter", "duck", "bunny", "noodle", "waffle", "taco", "mango", "bagel"];
 const any = (list) => list[Math.floor(Math.random() * list.length)];
-async function showIdeas(list = Array.from({ length: 5 }, () => `${any(FIRST)}_${any(SECOND)}`)) {
+function ideasFor(name = "") {
+  const mine = name.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 9), random = Array.from({ length: 4 }, () => `${any(FIRST)}_${any(SECOND)}`);
+  return mine.length < 2 ? random : [...(mine.length > 2 ? [mine] : []), `${mine}_eats`, `${mine}_${any(SECOND)}`.slice(0, 15), ...random];
+}
+async function showIdeas(list) {
   const box = $("name-ideas"), names = [...new Set(list)];
   const taken = await Promise.all(names.map((n) => cloud.whoIs(n).catch(() => "?")));
   if (!box?.isConnected) return;
@@ -222,24 +213,32 @@ async function showIdeas(list = Array.from({ length: 5 }, () => `${any(FIRST)}_$
   box.innerHTML = free.length ? `<span>Try</span>${free.map((n) => `<button type="button" data-idea="${n}">${n}</button>`).join("")}` : "";
 }
 
-async function claim(e) {
-  e.preventDefault();
-  const name = $("username").value.trim().toLowerCase(), b = e.target.querySelector(".main");
-  if (!/^[a-z0-9_]{3,15}$/.test(name)) { say(`Use ${HOW_LONG}`, "bad"); return; }
-  if (name === me?.username) { closeSheet(); return; }
-  b.disabled = true;
+// gets u a username (or swaps ur old one). gives back "ok", "no" (pick another one) or "broken" (couldnt save), and says why
+// 2 people cant get the same one even if they tap at the same time, cuz firebase only lets the first one through
+export async function takeName(name) {
+  if (!/^[a-z0-9_]{3,15}$/.test(name)) { say(`Use ${HOW_LONG}`, "bad"); return "no"; }
+  if (name === me?.username) return "ok";
   try {
-    if (TAKEN.includes(name) || await cloud.whoIs(name)) { sayTaken(name); return; }
-    const { who, wear } = looks(), next = { username: name, who, wear };
-    await cloud.savePerson(next, me);
-    me = next;
-    if (asking) showNext();
-    else { if (sheet.open) closeSheet(); toast(`You're @${name}`); }
+    if (TAKEN.includes(name) || await cloud.whoIs(name)) { sayTaken(name); return "no"; }
+    await saveMe({ username: name, name: data.settings.name || "", ...justLooks() });
     redraw(); shareSoon();
+    return "ok";
   } catch (err) {
     console.error(err);
     say(off(err) ? `Couldn't get @${name}. Someone may have just taken it.` : "That didn't save. Try again.", "bad");
-  } finally { b.disabled = false; }
+    return "broken";
+  }
+}
+const justLooks = () => { const { who, wear } = looks(); return { who, wear }; };
+let namesOk = true;     // false if firebase has the older rules that dont know about names
+async function saveMe(next) {
+  try { await cloud.savePerson(next, me); } catch (e) {
+    if (!off(e)) throw e;
+    const { name, ...rest } = next;
+    await cloud.savePerson(rest, me);
+    namesOk = false;
+  }
+  me = next;
 }
 
 function add(e) {
@@ -273,7 +272,7 @@ async function go(work, done, oops = "That didn't work. Try again.") {
 function openFriend(uid) {
   const p = people.find((x) => x.uid === uid), { streak: s, goals: g } = p.shared || {};
   const week = weekOf();
-  openSheet(`${sheetTop(`@${esc(p.username)}`)}<div class="pop-up"><div class="prize">${drawCharacter("yum", p.wear, p.who)}</div>
+  openSheet(`${sheetTop(called(p))}<div class="pop-up"><div class="prize">${drawCharacter("yum", p.wear, p.who)}</div>${p.name ? `<p class="at">@${esc(p.username)}</p>` : ""}
     ${s ? `<h1>${plural(liveStreak(s))} in a row</h1><p>${plural(s.total)} logged in total</p><div class="card pad"><div class="days7">${week.map((d) => { const yes = s.days.includes(d); return `<span class="${yes ? "yes" : ""}" aria-label="${dayName(d)}: ${yes ? "logged" : "not logged"}">${dateText(d, { weekday: "narrow" })}<i>${yes ? icon("check") : ""}</i></span>`; }).join("")}</div></div>` : "<p>They aren't sharing their streak.</p>"}
     ${g?.date === dayKey() ? `<p>Today: ${g.kcal}% of their calorie goal and ${g.protein}% of their protein goal.</p>` : ""}
     <button class="soft" data-unfriend="${esc(uid)}" data-how="remove">Remove friend</button><button class="link danger" data-block="${esc(uid)}">Block</button></div>`, "low");
@@ -281,9 +280,8 @@ function openFriend(uid) {
 
 function openEdit() {
   const blocked = people.filter((p) => p.status === "blocked" && p.mine);
-  openSheet(`${sheetTop("Your friend settings")}<div class="edit-me"><h2>Username</h2>${nameForm(me.username)}<h2>What friends can see</h2>${toggles()}
-    ${blocked.length ? `<h2>Blocked</h2><ul class="card people">${blocked.map((p) => `<li>${face(p)}<b>@${esc(p.username)}</b><button class="soft" data-unfriend="${esc(p.uid)}" data-how="unblock">Unblock</button></li>`).join("")}</ul>` : ""}</div>`, "low");
-  hookUp();
+  openSheet(`${sheetTop("Your friend settings")}<div class="edit-me"><h2>Name and username</h2><div class="card"><button class="item" data-account="profile">${icon("person")}<span><b>${called({ ...me, name: data.settings.name })}</b><small>@${esc(me.username)}</small></span>${icon("next")}</button></div><h2>What friends can see</h2>${toggles()}
+    ${blocked.length ? `<h2>Blocked</h2><ul class="card people">${blocked.map((p) => `<li>${face(p)}<div>${both(p)}</div><button class="soft" data-unfriend="${esc(p.uid)}" data-how="unblock">Unblock</button></li>`).join("")}</ul>` : ""}</div>`, "low");
 }
 
 const nameOf = (uid) => people.find((p) => p.uid === uid)?.username || "them";

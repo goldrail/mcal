@@ -24,13 +24,14 @@ service cloud.firestore {
         && (!existsAfter(/databases/$(db)/documents/people/$(me())) || getAfter(/databases/$(db)/documents/people/$(me())).data.username != name);
     }
 
-    // ur username and character. anyone logged in can look it up, but nobody can get a list of everyone
+    // ur username, name and character. lots of people can have the same name. anyone logged in can look it up, but nobody can get a list of everyone
     match /people/{uid} {
       allow get: if loggedIn();
       allow create, update: if loggedIn() && me() == uid
-        && request.resource.data.keys().hasOnly(['username', 'who', 'wear']) && request.resource.data.keys().hasAll(['username', 'who', 'wear'])
+        && request.resource.data.keys().hasOnly(['username', 'who', 'wear', 'name']) && request.resource.data.keys().hasAll(['username', 'who', 'wear'])
         && request.resource.data.who is string && request.resource.data.who.size() <= 20
         && request.resource.data.wear is string && request.resource.data.wear.size() <= 20
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 30))
         && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.username)).data.uid == me()
         && (resource == null || resource.data.username == request.resource.data.username
           || !existsAfter(/databases/$(db)/documents/usernames/$(resource.data.username)));

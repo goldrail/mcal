@@ -135,7 +135,8 @@ export function sayHello() {
     const { count, total, loggedToday } = streak(), next = nextReward(total);
     if (loggedToday) return;
     const left = next && next[0] - total;
-    const [title, text] = count ? [`Ready for day ${count + 1}?`, `You're at ${plural(count)} in a row.`] : total ? ["Good to see you!", "Everything you unlocked is still here. Log something to start a new streak."] : ["Get your first reward", "Log any food today and it's yours. There's more to unlock when you come back."];
+    const hi = data.settings.name ? `, ${esc(data.settings.name)}` : "";
+    const [title, text] = count ? [`Ready for day ${count + 1}${hi}?`, `You're at ${plural(count)} in a row.`] : total ? [`Good to see you${hi}!`, "Everything you unlocked is still here. Log something to start a new streak."] : ["Get your first reward", "Log any food today and it's yours. There's more to unlock when you come back."];
     openSheet(`<div class="bar" tabindex="-1"><i></i><h2></h2><button class="round" data-close aria-label="Close">${icon("close")}</button></div><div class="pop-up"><div class="prize">${buddy("happy") || icon("flame")}</div>
       <h1>${title}</h1><p>${text}</p>
       ${next ? `<div class="card pad next-up">${picture(next)}<div><b>${left === 1 ? "Today's reward" : "Next"}: ${next[2]}</b><small>${left === 1 ? "Log any food to get it" : `${plural(left)} of logging to go`}</small>${progress(total, next)}</div></div>` : ""}
