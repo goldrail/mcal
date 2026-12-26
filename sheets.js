@@ -2,8 +2,8 @@
 import * as store from "./store.js";
 import { data, dayKey, addDays } from "./store.js";
 import * as foods from "./foods.js";
-import { NUTRIENTS, SOURCES } from "./foods.js";
-import { foodPic } from "./fun.js";
+import { NUTRIENTS, FROM } from "./foods.js";
+import { foodPic, placePic } from "./fun.js";
 import { $, sheet, view, MEALS, icon, esc, round, small, nice, entriesOn, dayName, mealNow, toast, save,
   openSheet, closeSheet, sheetTop, logEntry } from "./helpers.js";
 
@@ -19,7 +19,7 @@ export function openFinder(meal, keep) {
   if (!keep) Object.assign(finder, { text: "", source: "", group: "" });
   openSheet(`${sheetTop(mealPicker(finder.meal))}
     <label class="search">${icon("search")}<input id="find" type="search" placeholder="Food, brand or restaurant" autocomplete="off" enterkeyhint="search" aria-label="Search for a food, brand or barcode number"></label>
-    <div class="chips" role="group" aria-label="Where to look">${[["", "All"], ...Object.entries(SOURCES)].map(([k, name]) =>
+    <div class="chips" role="group" aria-label="Where to look">${[["", ["All"]], ...Object.entries(FROM)].map(([k, [name]]) =>
       `<button data-source="${k}">${name}</button>`).join("")}</div>
     <div id="hits"></div>`);
   $("find").value = finder.text;
@@ -35,9 +35,11 @@ export function openFinder(meal, keep) {
 }
 
 // a little label so u can tell its from a umich dining hall
-export const tag = (id) => (id[0] === "u" ? ' <em class="tag">UMich dining</em>' : id[0] === "a" ? ' <em class="tag plain">Dining hall basic</em>' : id[0] === "l" ? ' <em class="tag plain">Ann Arbor</em>' : "");
-
-const TILE_PICS = { "Build your own": "🍔", "Fountain drinks": "🥤", "Juice and milk": "🥛", "Coffee and hot drinks": "☕", "Ice cream": "🍦", quick: "⚡", make: "✏️", menu: "📋" };
+export function tag(id) {
+  const near = foods.nearCampus(id);
+  if (id[0] === "u") return ' <em class="tag">UMich dining</em>';
+  return id[0] === "a" ? ' <em class="tag plain">Dining hall basic</em>' : near ? ` <em class="tag plain">${near[4]}</em>` : "";
+}
 
 // one line in a list of foods. tap it to pick how much u ate
 export function foodRow(f, place = foods.where(f.id, dayKey())?.text, showTag = true) {
@@ -56,47 +58,66 @@ export function drawHits() {
   if (!view.foodsReady) { box.innerHTML = "<p>Loading foods…</p>"; return; }
   const text = finder.text.trim(), only = finder.source;
   if (text.length < 2) { box.innerHTML = finder.group ? groupList(finder.group) : usuals(only); return; }
-  const found = foods.search(text, data.foods, only, only ? 60 : 5);
-  box.innerHTML = Object.entries(found).map(([k, some]) => `<div class="head"><h3>${SOURCES[k]}</h3>
-    ${!only && some.length === 5 ? `<button class="link" data-source="${k}">See more</button>` : ""}</div>${list(some)}`).join("") ||
-    `<p>Nothing matches “${esc(text)}”${only ? ` in ${SOURCES[only]}` : ""}. ${foods.brandsLoading ? "More brands are still loading, so give it a few seconds." : "Try fewer words, or add it yourself."}</p>
+  const { best, groups } = foods.search(text, data.foods, only, only ? 60 : 4, lately());
+  const part = (title, some, more = "") => `<div class="head"><h3>${title}</h3>${more}</div>${list(some)}`;
+  box.innerHTML = (best.length ? part("Best matches", best) : "") + groups.filter(([, some]) => some.length).map(([k, some]) =>
+    part(FROM[k][0], some, !only && some.length === 4 ? `<button class="link" data-source="${k}">See all</button>` : "")).join("") ||
+    `<p>Nothing matches “${esc(text)}”${only ? ` in ${FROM[only][0]}` : ""}. ${foods.brandsLoading ? "More foods are still loading, so give it a few seconds." : "Try fewer words, or add it yourself."}</p>
     <div class="row"><button class="soft" data-make>Make a food</button><button class="soft" data-quickadd>Quick add calories</button></div>`;
 }
+// ids of what u ate, newest first
+const lately = () => [...new Set(Object.values(data.log).sort((a, b) => b.at - a.at).map((e) => e.food))].slice(0, 40);
 
+const TOO_MANY = 60;
 function groupList(name) {
-  const place = foods.places.find((p) => p[0] === name);
-  const ids = place ? place[3] : foods.always.find((g) => g[0] === name)?.[1] || [];
-  return `<div class="head"><h3>${esc(name)}</h3><button class="link" data-group="">Back</button></div>
-    ${place ? `<p class="place">${icon("pin")}${esc(place[1])}</p>` : ""}${place ? `<ul class="card foods">${pick(ids).map((f) => foodRow(f, "", false)).join("")}</ul>` : list(pick(ids))}<p class="note">${!place ? ALWAYS_NOTE : name === "Sharetea" ? POSTED_NOTE : LOCAL_NOTE}</p>`;
+  const place = foods.places.find((p) => p[0] === name), top = `<div class="head"><h3>${esc(name)}</h3><button class="link" data-group="">Back</button></div>`;
+  if (place) {
+    const some = pick(place[3].slice(0, TOO_MANY)), more = place[3].length - TOO_MANY;
+    return `${top}<p class="place">${icon("pin")}${esc(place[1])}</p><ul class="card foods">${some.map((f) => foodRow(f, "", false)).join("")}</ul>
+      ${more > 0 ? `<button class="soft" data-seeplace="${esc(name)}">See the other ${more}</button>` : ""}<p class="note">${placeNote(name)}</p>`;
+  }
+  const [, build, basics, dining] = foods.categories.find((c) => c[0] === name) || ["", [], [], []];
+  const part = (title, ids) => (ids.length ? `<div class="head"><h3>${title}</h3></div><ul class="card foods">${pick(ids).map((f) => foodRow(f, "", false)).join("")}</ul>` : "");
+  return top + part("Basics", basics) + part("Build your own", build) + part("Always at the dining halls", dining) + (dining.length ? `<p class="note">${ALWAYS_NOTE}</p>` : "");
 }
-export const LOCAL_NOTE = "This place doesn't post nutrition facts, so these are estimates from its menu and usual portions. A real plate could easily be 25% higher or lower.";
+export const LOCAL_NOTE = "We couldn't find nutrition facts for this place, so these are estimates from its menu and usual portions. A real plate could easily be 25% higher or lower.";
 export const POSTED_NOTE = "These are Sharetea's own numbers for a large with 100% sugar. Medium cups, less sugar and toppings are estimates.";
+const UNCHECKED = "Nobody has checked these against the restaurant's own nutrition guide, so treat them as a rough guess.";
+export function placeNote(name) {
+  const ids = foods.places.find((p) => p[0] === name)?.[3] || [], kinds = new Set(pick(ids).map((f) => f.local || f.from));
+  if (name === "Sharetea") return POSTED_NOTE;
+  if (kinds.has("estimate")) return LOCAL_NOTE;
+  return kinds.has("unchecked") ? `Some of these numbers haven't been checked against ${esc(name)}'s own nutrition guide. The food's page says which.` : `These come from ${esc(name)}'s own nutrition guide.`;
+}
 export const ALWAYS_NOTE = "UMich doesn't post these on its menus, so the numbers are standard ones. Your hall might not have every flavor.";
 
+const TYPE_PICS = { "Breakfast": "breakfast", "Pizza, pasta and noodles": "pizza", "Burgers, sandwiches and tacos": "burger", "Chicken, meat and fish": "chicken",
+  "Rice, bowls and soup": "bowl", "Fruits and veggies": "fruit", "Snacks and sweets": "sweet", "Drinks": "drink" };
 // before u type anything it shows shortcuts, ur favorites and what u ate lately
 function usuals(only) {
   if (only === "c") {
     const mine = pick(Object.keys(data.foods));
     return (mine.length ? list(mine) : "<p>Foods you make show up here.</p>") + '<button class="soft" data-make>Make a food</button>';
   }
-  const ofKind = (ids) => pick(ids).filter((f) => !only || f.id[0] === only);
+  const ofKind = (ids) => pick(ids).filter((f) => !only || FROM[only][1].includes(f.id[0]));
   const favs = ofKind(Object.keys(data.favs));
-  const recent = ofKind([...new Set(Object.values(data.log).sort((a, b) => b.at - a.at).map((e) => e.food))].slice(0, 40))
+  const recent = ofKind(lately())
     .filter((f) => !data.favs[f.id]).slice(0, 12);
-  const tile = (what, ic, name) => `<button ${what}><span class="pic">${TILE_PICS[ic] || "🍽️"}</span><span>${name}</span></button>`;
-  const tiles = !only || only === "a" ? `<div class="tiles">${foods.always.map(([name]) => tile(`data-group="${esc(name)}"`, name, esc(name))).join("")}
-    ${only ? "" : tile("data-quickadd", "quick", "Quick add calories") + tile("data-make", "make", "Make a food") + tile("data-menus", "menu", "Today's menu")}</div>` : "";
-  const near = !only || only === "l" ? `${only ? "" : '<div class="head"><h3>Around Ann Arbor</h3></div>'}<div class="tiles">${foods.places.map(([name, , pic]) =>
-    `<button data-group="${esc(name)}"><span class="pic">${pic}</span><span>${esc(name)}</span></button>`).join("")}</div>` : "";
+  const tile = (name, pic, sub = "") => `<button data-group="${esc(name)}">${pic}<span>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+  const act = (what, ic, name) => `<button ${what}>${icon(ic)}${name}</button>`;
+  const acts = only ? "" : `<div class="acts">${act("data-quickadd", "quick", "Quick add")}${act("data-make", "make", "Make a food")}${act("data-menus", "menu", "Dining menus")}</div>`;
+  const kinds = !only || only === "g" ? `<div class="head"><h3>Browse by type</h3></div><div class="tiles">${foods.categories.map(([name]) => tile(name, placePic(TYPE_PICS[name]))).join("")}</div>` : "";
+  const near = !only || only === "r" ? ["On campus", "Near campus"].map((area) => `<div class="head"><h3>${area}</h3></div><div class="tiles">${foods.places.filter((p) => p[4] === area).map(([name, where, pic]) =>
+    tile(name, placePic(pic), area === "On campus" ? where.split(",")[0].replace("Michigan Union", "Union").replace("Pierpont Commons", "Pierpont") : "")).join("")}</div>`).join("") : "";
   const part = (name, some) => (some.length ? `<div class="head"><h3>${name}</h3></div>${list(some)}` : "");
   const saved = only ? [] : Object.entries(data.meals);
   const meals = saved.length ? `<div class="head"><h3>Saved meals</h3></div><ul class="card foods">${saved.map(([id, m]) => `<li><button class="food" data-usemeal="${esc(id)}">${foodPic(m.items[0]?.name)}<span>${esc(m.name)}
     <small>${round(m.items.reduce((t, e) => t + (e.each.kcal || 0) * e.qty, 0))} cal, ${esc(m.items.map((e) => e.name).join(", "))}</small></span><i class="add">${icon("plus")}</i></button>
     <button class="round" data-dropmeal="${esc(id)}" aria-label="Delete ${esc(m.name)}">${icon("close")}</button></li>`).join("")}</ul>` : "";
-  return tiles + meals + part("Favorites", favs) + part("Recent", recent) + near || `<p>Type a food to search ${SOURCES[only]}.</p>`;
+  return acts + meals + part("Favorites", favs) + part("Recent", recent.slice(0, 6)) + kinds + near || `<p>Type a food to search ${FROM[only][0]}.</p>`;
 }
 
-export function openGroup(name) { finder.group = name; finder.text = ""; if ($("find")) $("find").value = ""; drawHits(); }
+export function openGroup(name) { finder.group = name; finder.text = ""; if ($("find")) $("find").value = ""; drawHits(); sheet.scrollTop = 0; }
 
 // ---------- one food ----------
 
@@ -110,7 +131,7 @@ export function openFood(food, { entryId, entry, back } = {}) {
   const place = food.local ? { text: foods.address(food.brand) } : foods.where(food.id, dayKey());
   openSheet(`${sheetTop(entryId ? "Edit food" : "Add food", back)}
     <form id="add-form">
-    <div class="title">${foodPic(food.name)}<h1>${esc(food.name)}</h1><p>${food.local ? `${esc(food.brand)}${food.local === "estimate" ? ' <em class="tag plain">Estimate</em>' : ""}` : tag(food.id) || esc([food.brand, SOURCES[food.id[0]]].filter(Boolean).join(", "))}</p>
+    <div class="title">${foodPic(food.name)}<h1>${esc(food.name)}</h1><p>${food.local ? `${esc(food.brand)}${food.local === "estimate" ? ' <em class="tag plain">Estimate</em>' : ""}` : tag(food.id) || esc([food.brand, food.id[0] === "r" || food.id[0] === "l" ? "" : foods.fromName(food.id)].filter(Boolean).join(", "))}</p>
       ${place ? `<p class="place">${icon("pin")}${esc(place.text)}</p>` : ""}</div>
     <div class="card totals" id="totals"></div>
     <div class="halves"><div>
@@ -163,12 +184,12 @@ function notes(food) {
   const out = [];
   if (food.id[0] === "u") {
     if (food.incomplete) out.push("UMich says some numbers for this dish are missing, so the real total may be higher.");
-    if (food.id.includes("-juice-") && food.n.kcal < 40) out.push("UMich's number for this looks too low. The juice under Always there is probably closer.");
+    if (food.id.includes("-juice-") && food.n.kcal < 40) out.push("UMich's number for this looks too low. The juice in the Drinks list is probably closer.");
     if (food.tags.length) out.push(`Labels: ${food.tags.join(", ")}.`);
     out.push(`Allergens listed: ${food.allergens.join(", ") || "none"}. Check with dining staff if you have an allergy.`);
   }
   if (food.id[0] === "a") out.push(ALWAYS_NOTE);
-  if (food.local) out.push(food.local === "posted" ? POSTED_NOTE : LOCAL_NOTE);
+  if (food.local) out.push(food.local === "unchecked" ? UNCHECKED : food.local === "estimate" ? LOCAL_NOTE : food.brand === "Sharetea" ? POSTED_NOTE : `These come from ${food.brand}'s own nutrition guide.`);
   if (/^g:(21|36)\d/.test(food.id)) out.push("Restaurant numbers here are from about 2015, so the current recipe may differ.");
   if (food.from === "official") out.push(`These come from ${food.brand}'s own nutrition guide.`);
   if (/^20/.test(food.from)) out.push(`These are ${food.brand}'s numbers from ${food.from}, so the current recipe may differ.`);

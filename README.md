@@ -31,7 +31,8 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `web.js` | The Today page on a computer, which looks different from the phone one |
 | `setup.js` | The questions you get the first time you open it |
 | `plan.js` | The math that turns your answers into calories and macros. All the numbers are at the top |
-| `fun.js` | Chomp the wolverine, the food pictures and the confetti |
+| `fun.js` | The logo and the little food drawings |
+| `streak.js` | Streaks, days off and the colors you unlock. The rewards list is at the top |
 | `parts.js` | The rings, bars and plan card that the phone and website both use |
 | `account.js` | The panel that slides in from the side: your account, light and dark mode, goals and settings |
 | `menu.js` | The dining hall menus, with the filters and sorting |
@@ -45,7 +46,7 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `lib/firebase.js` | Google's Firebase code, squished into one file. Don't edit this one |
 | `sw.js` | Lets the app open without wifi once it's on its own website |
 | `manifest.webmanifest`, `icons/` | The name and icon for a phone's home screen |
-| `fonts/` | Fredoka, the round font. It's free to use, and its license is in there |
+| `fonts/` | Bricolage Grotesque, the font for titles. It's free to use, and its license is in there |
 | `data/` | All the food |
 | `tools/` | Scripts that make the files in `data/` |
 
@@ -81,11 +82,21 @@ To add a drink, an ice cream flavor or a build-your-own meal, edit the lists in 
 cd ~/Downloads/mcal-app && python3 tools/build_always.py
 ```
 
-To add a restaurant or a dish around Ann Arbor, edit the lists in `tools/build_local.py` and run:
+To add a restaurant or a dish around Ann Arbor, edit the lists in `tools/build_local.py` or `tools/campus.py` and run:
 
 ```
 cd ~/Downloads/mcal-app && python3 tools/build_local.py
 ```
+
+To change the plain foods or the categories, edit `tools/build_basics.py` and run:
+
+```
+cd ~/Downloads/mcal-app && python3 tools/build_basics.py
+```
+
+## How streaks work
+
+Logging any food counts for that day. Every 7 days in a row saves up a day off (you can hold 2), and a missed day uses one instead of ending your streak. Colors unlock by how many days you've logged in total, so you never lose them. Nothing is ever earned for eating less.
 
 ## How it knows how much of a dish is chicken
 
@@ -95,7 +106,8 @@ UMich only gives numbers for the whole dish, but it lists the ingredients with t
 
 - **UMich dishes:** MyNutrition, through the scraper. The numbers are approximate.
 - **Always there:** fountain drinks, ice cream and build-your-own meals. UMich doesn't list most of these on its menus, so they're copied from the other sources, and your hall might not have every one.
-- **Ann Arbor:** Sharetea's numbers are from its own nutrition chart (large, 100% sugar), read through zolthealth.com. No other place we added posts numbers, so `tools/build_local.py` takes the dishes off their menus and adds up typical amounts of each ingredient. They're estimates, and the app says so.
+- **On and near campus:** chains like Panda Express and Panera use the restaurant data below. Qdoba and The Great Greek come from bowlmacros.com, and the app marks them as unchecked. Sharetea's numbers are from its own nutrition chart (large, 100% sugar), read through zolthealth.com. For places that don't post numbers, `tools/build_local.py` and `tools/campus.py` take the dishes off their menus and add up typical amounts of each ingredient. They're estimates, and the app says so.
+- **Basics:** the plain versions, like "Pizza" and "Egg, fried", are USDA foods with simpler names and sizes. The list is in `tools/build_basics.py`.
 - **Everyday foods:** USDA National Nutrient Database, release 28. It's from 2015, so its restaurant items are dated. Cooked meals like burrito bowls and pho come from the USDA's FNDDS 2019-2020.
 - **Restaurants:** [Snackly's US restaurant dataset](https://caloaiapp.com/coach-score-index), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with rows that don't add up left out. More fast food (2018) and Starbucks drinks (2021) come from [TidyTuesday](https://github.com/rfordatascience/tidytuesday). The app says when a number is old or unchecked. Keep this credit too.
 - **Brand foods:** [Open Food Facts](https://world.openfoodfacts.org), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Volunteers type these in. Products where the calories don't match the protein, carbs and fat are left out. If you publish the app, keep the credit on the More page.

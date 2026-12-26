@@ -1,0 +1,97 @@
+// streak.js = days in a row u logged food, and the colors u unlock for it
+//
+// u only ever get stuff for LOGGING. eating less never earns anything, thats on purpose
+import * as store from "./store.js";
+import { data, dayKey, addDays } from "./store.js";
+import { icon, sheet, openSheet, sheetTop, save, dateText, dayName, toast } from "./helpers.js";
+
+// how many days u have to log in total, and the color u get. u keep these even if ur streak ends
+export const REWARDS = [
+  [0, "navy", "Navy"], [3, "arb", "Arb green"], [7, "huron", "Huron blue"], [14, "brick", "Brick"],
+  [30, "plum", "Plum"], [60, "pine", "Pine"], [100, "gold", "Gold"],
+];
+const MAX_SKIPS = 2;
+
+// goes 1 day forward. every 7 days in a row earns a day off, so 1 missed day doesnt ruin everything
+function step(s, logged) {
+  if (logged) {
+    s.count++; s.total++;
+    if (s.count % 7 === 0) s.skips = Math.min(MAX_SKIPS, s.skips + 1);
+  } else if (s.count && s.skips) s.skips--;
+  else { s.count = 0; s.skips = 0; }
+  s.best = Math.max(s.best, s.count);
+}
+
+// only the last 70 days are loaded, so once in a while it writes down where ur streak was 60 days ago
+// (settings.streak) and counts from there
+export function streak() {
+  const days = new Set(Object.values(data.log).map((e) => e.date)), today = dayKey(), saved = data.settings.streak;
+  const first = [...days].sort()[0];
+  const s = saved ? { ...saved } : { count: 0, total: 0, best: 0, skips: 0 };
+  let day = saved ? addDays(saved.date, 1) : first, mark = null;
+  const old = addDays(today, -60);
+  while (day && day < today) {
+    step(s, days.has(day));
+    if (day === old) mark = { ...s, date: day };
+    day = addDays(day, 1);
+  }
+  const loggedToday = days.has(today);
+  if (loggedToday) step(s, true);       // today isnt over yet, so not logging cant break it
+  return { ...s, loggedToday, days, mark };
+}
+export function rememberStreak() {
+  const { mark } = streak(), saved = data.settings.streak;
+  if (mark && (!saved || saved.date < addDays(mark.date, -5))) store.saveSettings({ ...data.settings, streak: mark }).catch(console.error);
+}
+
+export const nextReward = (total) => REWARDS.find(([days]) => days > total);
+const plural = (n) => `${n} ${n === 1 ? "day" : "days"}`;
+
+// ---------- on the page ----------
+
+export function streakPill() {
+  const { count } = streak();
+  return `<button class="streak" data-streak aria-label="${count ? `${plural(count)} in a row` : "Streaks and rewards"}">${icon("flame")}${count || ""}<span>${count === 1 ? "day" : count ? "days" : "Start a streak"}</span></button>`;
+}
+
+export function openStreak() {
+  const s = streak(), today = dayKey(), next = nextReward(s.total), before = [...REWARDS].reverse().find(([d]) => d <= s.total)[0];
+  const now = data.settings.color || "navy";
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  openSheet(`${sheetTop("Streak and rewards")}<div id="streak">
+    <div class="card pad flame-top">${icon("flame")}<p><b>${plural(s.count)}</b>${s.count ? "in a row" : "Log something today to start"}</p></div>
+    <div class="card pad"><div class="days7">${week.map((d) => `<span class="${s.days.has(d) ? "yes" : ""}" aria-label="${dayName(d)}: ${s.days.has(d) ? "logged" : "not logged"}">${dateText(d, { weekday: "narrow" })}<i>${s.days.has(d) ? icon("check") : ""}</i></span>`).join("")}</div>
+      <dl><div><dt>Days logged</dt><dd>${s.total}</dd></div><div><dt>Longest streak</dt><dd>${plural(s.best)}</dd></div><div><dt>Days off saved up</dt><dd>${s.skips}</dd></div></dl>
+      <p class="note">Every 7 days in a row saves up a day off. If you miss a day, it gets used and your streak keeps going. You can hold 2.</p></div>
+    <h2>Rewards</h2>
+    ${next ? `<p class="to-next"><span>${plural(next[0] - s.total)} until ${next[2]}</span><i><b style="width:${((s.total - before) / (next[0] - before)) * 100}%"></b></i></p>` : '<p class="to-next"><span>You unlocked all of them.</span></p>'}
+    <div class="colors">${REWARDS.map(([days, key, name]) => { const open = s.total >= days; return `<button data-color="${key}" ${open ? "" : "disabled"} aria-pressed="${key === now}"><i class="swatch" data-theme="${key}">${key === now ? icon("check") : open ? "" : icon("lock")}</i><span>${name}<small>${open ? (key === now ? "Using now" : "Unlocked") : `Log ${plural(days)}`}</small></span></button>`; }).join("")}</div>
+    <p class="note">You keep the colors you unlock, even if your streak ends.</p></div>`);
+}
+
+export function useColor() {
+  const key = data.settings.color || "navy";
+  document.documentElement.dataset.theme = REWARDS.some((r) => r[1] === key) ? key : "navy";
+}
+
+// says something the first time u log each day
+let before = null;
+// ur diary can take a sec to load, so make sure u actually just logged something
+const justNow = () => Object.values(data.log).some((e) => e.date === dayKey() && Date.now() - e.at < 20000);
+export function checkStreak() {
+  const s = streak(), today = dayKey();
+  if (before && before.today === today && before.place === store.place && !before.logged && s.loggedToday && justNow()) {
+    const won = REWARDS.find(([days]) => days && days === s.total), next = nextReward(s.total);
+    // wait a sec so it doesnt cover the "Added" message with the undo button
+    setTimeout(() => {
+      if (won) { if (!sheet.open) openStreak(); toast(`You unlocked ${won[2]}`); }
+      else toast(`${s.count > 1 ? `${s.count} days in a row` : "First day of a new streak"}${next ? `. ${plural(next[0] - s.total)} until ${next[2]}` : ""}`);
+    }, 2600);
+  }
+  before = { today, logged: s.loggedToday, place: store.place };
+}
+
+export const STREAK_CLICKS = {
+  streak: () => openStreak(),
+  color: (d) => save(() => store.saveSettings({ ...data.settings, color: d.color })).then((ok) => { if (ok) { useColor(); openStreak(); } }),
+};

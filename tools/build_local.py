@@ -1,7 +1,7 @@
 """makes data/local.json = restaurants, boba and bakeries around campus
 
-only sharetea posts its nutrition facts. for everywhere else we take the dish off the menu, write
-down about how much of each ingredient is in it, and add up the USDA numbers for those.
+for small places we take the dish off the menu, write down about how much of each ingredient is
+in it, and add up the USDA numbers for those. sharetea and the chains post theirs (see campus.py).
 so these are ESTIMATES, and the app says so. a real plate could easily be 25% more or less.
 
 to add a dish: find the place in PLACES, copy a line and change it. run it with:
@@ -9,6 +9,7 @@ to add a dish: find the place in PLACES, copy a line and change it. run it with:
 """
 import json
 
+import campus
 from build_umich import DATA, write_rows
 from split_dish import load_rows
 
@@ -397,6 +398,10 @@ PLACES = [
 ]
 PIECES["japchae side"] = ("carbs", "Side of japchae", {"g:f56116990": 80, OIL: 5, SUGAR: 4, SOY: 8})
 
+PIECES.update(campus.PIECES)
+# the emoji just says what kind of place it is, so the app can draw its own picture
+KIND = {"🍜": "noodles", "🍛": "bowl", "🍲": "soup", "🌮": "taco", "🍕": "pizza", "🧋": "boba", "🍔": "burger", "🥪": "sandwich", "🥐": "bakery", "🥙": "pita"}
+
 # sharetea's own numbers for a large with 100% sugar: calories, protein, carbs, fat, sugar, sodium.
 # they dont say how much is boba and how much is sugar, so we estimate that part
 SHARETEA = """
@@ -504,9 +509,19 @@ def sharetea(line):
 
 def main():
     rows, places = [], []
-    for place, address, picture, foods in PLACES:
+    menu = {row[0]: row for row in json.loads((DATA / "restaurants.json").read_text(encoding="utf-8"))}
+    rice = [round(n, 1) for n in add_up({"g:f56205001": 312})]
+    for place, address, picture, brand in campus.CHAINS:
+        made = campus.builders(place, menu, slug, rice)
+        rows += made
+        # the rest are just links to restaurants.json, so theyre not saved twice
+        links = sorted((r for r in menu.values() if r[2] == brand), key=lambda r: r[1])
+        places.append([place, address, picture, [r[0] for r in made + links]])
+    for place, address, picture, foods in PLACES + campus.PLACES:
         if foods == "chart":
             made = [sharetea(line) for line in SHARETEA.strip().splitlines()]
+        elif foods == "greek":
+            made = [[slug(place, n), n, place, 0, *campus.four(nums), [["1 order", 0]], 0, "", "unchecked", None] for n, nums in campus.GREEK.items()]
         else:
             made = []
             for food in foods:
@@ -519,7 +534,9 @@ def main():
                     grams = round(sum(recipe.values()))
                     made.append([slug(place, name), name, place, grams, *[round(n, 1) for n in add_up(recipe)], [[unit, grams]], 0, "", "estimate", None])
         rows += made
-        places.append([place, address, picture, [r[0] for r in made]])
+        places.append([place, address, KIND.get(picture, picture), [r[0] for r in made]])
+    places = [[*p, "On campus" if p[0] in campus.ON_CAMPUS else "Near campus"] for p in places]
+    places.sort(key=lambda p: p[4] != "On campus")
     assert len({r[0] for r in rows}) == len(rows), "2 foods have the same id"
     write_rows(DATA / "local.json", [rows, places])
     print(f"saved {len(rows)} foods from {len(places)} places")

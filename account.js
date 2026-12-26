@@ -21,7 +21,7 @@ export function useLook(now = look) {
   document.documentElement.style.colorScheme = now === "auto" ? "" : now;
   for (const tag of document.querySelectorAll('meta[name="theme-color"]')) {
     const dark = now === "auto" ? tag.media.includes("dark") : now === "dark";
-    tag.content = dark ? "#10141d" : "#f1f4fb";
+    tag.content = dark ? "#111418" : "#f5f5f2";
   }
 }
 
@@ -54,7 +54,7 @@ const SCREENS = {
     const planText = !plan ? "Bulk, cut or maintain" : plan.aim === "keep" ? `Staying around ${showWeight(plan.start, me.units)}` : `${AIMS[plan.aim].name} to ${showWeight(plan.target, me.units)}`;
     return { title: "Account", html: `${whoAmI()}
       <h2>Look</h2><div class="card lines">${seg("look", "Theme", look, [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]])}
-        ${toggle("chomp", "Show Chomp", "The wolverine on your Today page", !data.settings.hideChomp)}</div>
+        <button class="line flip" data-streak><span>Color<small>Unlock more by logging your food</small></span>${icon("next")}</button></div>
       <h2>Goals</h2><div class="card">${go('data-setup="aim"', "flag", plan ? "Your plan" : "Make a plan", planText)}
         ${go('data-account="goals"', "target", "Daily goals", `${round(goal.kcal)} cal, ${round(goal.protein)} g protein, ${round(goal.carbs)} g carbs, ${round(goal.fat)} g fat`)}</div>
       <h2>Preferences</h2><div class="card lines">${seg("units", "Weight in", units(), [["lb", "lb"], ["kg", "kg"]])}
@@ -75,7 +75,7 @@ const SCREENS = {
 
   about: () => ({ title: "About mcal", back: true, html: `<div class="card text">
       <p>${store.place === "account" ? "Your diary is saved to your Claude account, so it matches on every device you sign in on. Only you can see it." : store.place === "google" ? PRIVACY.replace("Logging in saves your diary online", "Your diary is saved online") : "Your diary is saved on this device only."}</p>
-      <p>UMich dishes come from MyNutrition. Sharetea's numbers come from its own chart. Other Ann Arbor places don't post any, so we estimate those from their menus, and mcal isn't connected to any of them. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
+      <p>UMich dishes come from MyNutrition. Sharetea's numbers come from its own chart. Qdoba and The Great Greek come from bowlmacros.com. For Ann Arbor places where we couldn't find numbers, we estimate from their menus. mcal isn't connected to any restaurant or to the University of Michigan. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
       <p>If counting starts to feel stressful, take a break from it. University Health and Counseling at UMich has dietitians and counselors who can help.</p>
       <p>mcal is a student project and isn't run by the University of Michigan.</p>
       <p>Plans use the Mifflin-St Jeor formula, <a href="https://pubmed.ncbi.nlm.nih.gov/31247944/">this review</a> for bulking and protein, and <a href="https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss">Harvard Health's advice</a> on losing weight. They're estimates, not medical advice.</p></div>` }),
@@ -112,7 +112,6 @@ async function saveGoals(e) {
 
 const SET = {
   look(v) { useLook(v); refreshAccount(); },
-  chomp: (v) => change({ hideChomp: v === "off" }),
   units: (v) => change({ me: { ...data.settings.me, units: v } }),
   week: (v) => change({ monday: v === "mon" }),
 };
@@ -122,6 +121,6 @@ export const ACCOUNT_CLICKS = {
     const { set, value } = d;
     SET[set](value);
     // drawing it again loses ur spot on the keyboard, so put it back
-    sheet.querySelector(`[data-set="${set}"]${set === "chomp" ? "" : `[data-value="${value}"]`}`)?.focus({ preventScroll: true });
+    sheet.querySelector(`[data-set="${set}"][data-value="${value}"]`)?.focus({ preventScroll: true });
   },
 };

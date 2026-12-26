@@ -6,7 +6,7 @@ import * as store from "./store.js";
 import { data, dayKey } from "./store.js";
 import { $, sheet, icon, esc, round, save, toast, openSheet, closeSheet, dateText } from "./helpers.js";
 import { AIMS, MOVES, PACES, LOWEST, makePlan, allowed, lowestTarget, targetProblem, showWeight, toLb, fromLb } from "./plan.js";
-import { chomp, confetti } from "./fun.js";
+import { logo } from "./fun.js";
 import { canLogin } from "./cloud.js";
 import { googleButton, login, PRIVACY } from "./login.js";
 
@@ -23,25 +23,25 @@ function fillIn() {
 }
 export function openSetup(from = "hi") { fillIn(); at = from; show(); }
 
-const choice = (key, value, pic, name, about, on) => `<button class="choice" data-pick="${key}" data-value="${value}" aria-pressed="${on}"><span class="pic">${pic}</span><span><b>${name}</b><small>${about}</small></span></button>`;
+const choice = (key, value, name, about, on) => `<button class="choice" data-pick="${key}" data-value="${value}" aria-pressed="${on}"><span><b>${name}</b><small>${about}</small></span></button>`;
 const box = (id, value, unit, label) => `<label class="numbox"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(value ?? "")}" aria-label="${label}"><i>${unit}</i></label>`;
 const switcher = (key, list, now) => `<div class="seg wide" role="group">${list.map(([v, name]) => `<button data-pick="${key}" data-value="${v}" data-stay aria-pressed="${v === now}">${name}</button>`).join("")}</div>`;
 
 const STEPS = {
-  hi: () => ({ big: true, title: "Hey, I'm Chomp!", sub: "Answer a few quick questions and I'll work out how much to eat for what you want. It takes about a minute.",
+  hi: () => ({ big: true, title: "Welcome to mcal", sub: "Answer a few quick questions and we'll work out how much to eat for your goal. It takes about a minute.",
     html: canLogin && store.place !== "google" ? `${googleButton()}<p class="note">${PRIVACY}</p>` : "",
     next: canLogin && store.place !== "google" ? "Set up without an account" : "Let's go", quiet: canLogin && store.place !== "google", skip: true }),
 
-  aim: () => ({ title: "What are you going for?", html: Object.entries(AIMS).map(([k, x]) => choice("aim", k, x.pic, x.name, x.about, a.aim === k)).join("") }),
+  aim: () => ({ title: "What are you going for?", html: Object.entries(AIMS).map(([k, x]) => choice("aim", k, x.name, x.about, a.aim === k)).join("") }),
 
   you: () => ({ title: "A bit about you", html: `<h3>How old are you?</h3>${box("s-age", a.age, "years", "Your age in years")}
-    <h3>Which formula should I use?</h3>${switcher("sex", [["m", "Male"], ["f", "Female"], ["x", "In between"]], a.sex)}<p class="note">Calorie formulas come in male and female versions. Pick the one that fits your body best.</p>`, next: "Next" }),
+    <h3>Which formula should we use?</h3>${switcher("sex", [["m", "Male"], ["f", "Female"], ["x", "In between"]], a.sex)}<p class="note">Calorie formulas come in male and female versions. Pick the one that fits your body best.</p>`, next: "Next" }),
 
   size: () => ({ title: "How tall are you, and what do you weigh?", html: `${switcher("units", [["lb", "ft and lb"], ["kg", "cm and kg"]], a.units)}
     <h3>Height</h3>${a.units === "kg" ? box("s-cm", a.ft ? Math.round((a.ft * 12 + a.in) * 2.54) : "", "cm", "Height in centimeters") : `<div class="two">${box("s-ft", a.ft, "ft", "Height, feet")}${box("s-in", a.in == null ? "" : Math.round(a.in * 10) / 10, "in", "Height, inches")}</div>`}
     <h3>Weight</h3>${box("s-lb", a.lb ? fromLb(a.lb, a.units) : "", a.units, "Weight now")}`, next: "Next" }),
 
-  move: () => ({ title: "How active are you?", sub: "Think about a normal week.", html: MOVES.map(([v, pic, name, about]) => choice("move", v, pic, name, about, a.move === v)).join("") }),
+  move: () => ({ title: "How active are you?", sub: "Think about a normal week.", html: MOVES.map(([v, name, about]) => choice("move", v, name, about, a.move === v)).join("") }),
 
   target() {
     if (a.target == null) a.target = a.aim === "bulk" ? Math.round(a.lb + 10) : Math.max(lowestTarget(a), Math.round(a.lb - 10));
@@ -54,8 +54,8 @@ const STEPS = {
     const p = makePlan(a, a), g = p.goals;
     const part = (k, name, each) => `<div class="${k}"><b>${g[k]} g</b><span>${name}</span><small>${Math.round((g[k] * each) / g.kcal * 100)}%</small></div>`;
     const why = p.aim === "keep" ? `That's about what your body uses in a day.` : `Your body uses about ${round(p.burn)} a day, so this is ${round(Math.abs(g.kcal - p.burn))} ${g.kcal >= p.burn ? "more" : "less"}.`;
-    const slow = p.stuck ? `<p class="card text">I never go below ${round(LOWEST)} calories, so this will be slower than you picked${p.weeks ? "" : ", and your weight may not change much"}. Moving more helps, and a dietitian can help you plan the rest.</p>` : "";
-    return { title: "Here's your plan", party: true, html: `<div class="plan-card"><div>${chomp("yum")}</div><p><b>${round(g.kcal)}</b>calories a day</p></div>
+    const slow = p.stuck ? `<p class="card text">mcal never goes below ${round(LOWEST)} calories, so this will be slower than you picked${p.weeks ? "" : ", and your weight may not change much"}. Moving more helps, and a dietitian can help you plan the rest.</p>` : "";
+    return { title: "Here's your plan", html: `<div class="plan-card"><p><b>${round(g.kcal)}</b>calories a day</p></div>
       <div class="plan-macros">${part("protein", "Protein", 4)}${part("carbs", "Carbs", 4)}${part("fat", "Fat", 9)}</div>
       ${p.weeks ? `<p class="road"><b>${showWeight(a.lb, a.units)}</b><i></i><b>${showWeight(p.target, a.units)}</b></p><p class="when">You'd get there around <b>${arrive(p.weeks)}</b>, going ${rate(p.rate)} a week.</p>` : ""}${slow}
       <p class="note">${why} It's an estimate, so check your weight after 2 or 3 weeks and adjust. If you're pregnant, have a health condition, or have had a hard time with eating, talk to a doctor or dietitian before following it.</p>`, next: "Start tracking" };
@@ -66,9 +66,9 @@ const rate = (lb) => (a.units === "kg" ? `${Math.max(0.05, Math.round(Math.abs(l
 const arrive = (weeks) => { const d = new Date(); d.setDate(d.getDate() + Math.round(weeks * 7)); return dateText(dayKey(d), weeks > 40 ? { month: "long", year: "numeric" } : { month: "long", day: "numeric" }); };
 function paces() {
   const ok = !targetProblem(a, a.aim, a.target);
-  return PACES[a.aim].map(([k, pic, name]) => {
+  return PACES[a.aim].map(([k, name]) => {
     const p = makePlan(a, { ...a, pace: k });
-    return choice("pace", k, pic, name, `${p.weeks ? `About ${rate(p.rate)} a week` : "Close to maintaining"}, ${round(p.goals.kcal)} calories a day${ok && p.weeks ? `, done around ${arrive(p.weeks)}` : ""}`, a.pace === k).replace("data-pick", "data-stay data-pick");
+    return choice("pace", k, name, `${p.weeks ? `About ${rate(p.rate)} a week` : "Close to maintaining"}, ${round(p.goals.kcal)} calories a day${ok && p.weeks ? `, done around ${arrive(p.weeks)}` : ""}`, a.pace === k).replace("data-pick", "data-stay data-pick");
   }).join("");
 }
 
@@ -76,12 +76,11 @@ function show() {
   const s = STEPS[at](), steps = order(), n = steps.indexOf(at);
   openSheet(`<div class="bar setup-bar" tabindex="-1">${n ? `<button class="round" data-setupback aria-label="Back">${icon("back")}</button>` : "<i></i>"}
       <div class="dots" role="img" aria-label="Step ${n + 1} of ${steps.length}">${steps.map((_, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div><i></i></div>
-    <form id="setup" class="${s.big ? "hello" : ""}" novalidate>${s.big ? chomp("yum") : ""}<h1>${s.title}</h1>${s.sub ? `<p class="sub">${s.sub}</p>` : ""}<div class="answers">${s.html}</div>
+    <form id="setup" class="${s.big ? "hello" : ""}" novalidate>${s.big ? logo() : ""}<h1>${s.title}</h1>${s.sub ? `<p class="sub">${s.sub}</p>` : ""}<div class="answers">${s.html}</div>
     <div class="foot"><p id="setup-no" role="alert"></p>${s.next ? `<button class="main ${s.quiet ? "quiet" : ""}">${s.next}</button>` : ""}${s.skip ? '<button type="button" class="link" data-setupskip>Skip for now</button>' : ""}</div></form>`, "setup");
   $("setup").onsubmit = (e) => { e.preventDefault(); next(); };
   sheet.querySelectorAll("#setup button:not(.main)").forEach((b) => { b.type = "button"; });
   if ($("s-target")) $("s-target").oninput = () => { a.target = toLb(num("s-target"), a.units); $("paces").innerHTML = paces(); $("setup-no").textContent = ""; };
-  if (s.party) confetti();
 }
 
 const num = (id) => { const t = $(id).value.trim().replace(",", "."); return t === "" ? null : Number(t); };
@@ -110,7 +109,7 @@ function problem() {
   }
   if (at === "target") {
     const no = targetProblem(a, a.aim, a.target);
-    return no === "low" ? `The lowest I can go for your height is ${showWeight(lowestTarget(a), a.units)}. Below that counts as underweight.` : no;
+    return no === "low" ? `The lowest target for your height is ${showWeight(lowestTarget(a), a.units)}. Below that counts as underweight.` : no;
   }
   return "";
 }
@@ -126,7 +125,7 @@ function next() {
   const steps = order();
   at = steps[steps.indexOf(at) + 1];
   show();
-  if (stop) $("setup").querySelector("h1").insertAdjacentHTML("beforebegin", `<p class="card text heads-up">${stop} I switched your goal to maintain.</p>`);
+  if (stop) $("setup").querySelector("h1").insertAdjacentHTML("beforebegin", `<p class="card text heads-up">${stop} We switched your goal to maintain.</p>`);
 }
 
 async function savePlan(p) {

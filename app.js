@@ -13,8 +13,9 @@ import * as sheets from "./sheets.js";
 import { finder } from "./sheets.js";
 import { drawMenu, menuMeal, MENU_CLICKS } from "./menu.js";
 import { drawWebToday } from "./web.js";
-import { bar, ring, streakPill, timeOfDay, planCard } from "./parts.js";
-import { chomp, chompSays, foodPic, MEAL_PICS, confetti } from "./fun.js";
+import { bar, ring, bigRing, planCard } from "./parts.js";
+import { dayNote, foodPic, MEAL_PICS } from "./fun.js";
+import { streakPill, useColor, checkStreak, rememberStreak, STREAK_CLICKS } from "./streak.js";
 import { showWeight, toLb } from "./plan.js";
 import { LOGIN_CLICKS } from "./login.js";
 import { useLook, drawFace, refreshAccount, ACCOUNT_CLICKS } from "./account.js";
@@ -30,22 +31,21 @@ function drawDiary() {
   const logged = new Set(Object.values(data.log).map((e) => e.date));
   const first = addDays(view.day, -((toDate(view.day).getDay() + (data.settings.monday ? 6 : 0)) % 7));
   const week = Array.from({ length: 7 }, (_, i) => addDays(first, i));
-  const [mood, words] = chompSays({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
+  const words = dayNote({ kcal: total.kcal, goal: goal.kcal, proteinLeft: Math.round(goal.protein - total.protein), isToday: view.day === dayKey() });
 
-  page.innerHTML = `<div class="hero ${timeOfDay()}">
+  page.innerHTML = `<div class="hero">
   <div class="top"><label class="date"><h1>${dayName(view.day)}${icon("down")}</h1><input type="date" id="day-pick" value="${view.day}" aria-label="Pick a day"></label>${streakPill()}</div>
   <div class="week">
     <button class="round" data-day="${addDays(view.day, -7)}" aria-label="Week before">${icon("back")}</button>
     ${week.map((d) => `<button class="day ${d === dayKey() ? "today" : ""}" data-day="${d}" ${d === view.day ? 'aria-current="date"' : ""} aria-label="${dateText(d, { weekday: "long", month: "long", day: "numeric" })}${logged.has(d) ? ", logged" : ""}">
       <span>${dateText(d, { weekday: "narrow" })}</span><i class="${logged.has(d) ? "yes" : ""}">${logged.has(d) ? icon("check") : toDate(d).getDate()}</i></button>`).join("")}
     <button class="round" data-day="${addDays(view.day, 7)}" aria-label="Week after">${icon("next")}</button></div>
-  <div class="now"><div><p class="left"><b>${round(Math.abs(left))}</b>calories ${left < 0 ? "over" : "left"}</p><p><span id="eaten">${round(total.kcal)} cal</span> of ${round(goal.kcal)}</p></div>${chomp(mood)}</div>
-  ${bar("kcal", total.kcal, goal.kcal)}<p class="says">${words}</p></div>
+  <div class="now">${bigRing(total.kcal, goal.kcal)}<div><p class="left"><b>${round(Math.abs(left))}</b>calories ${left < 0 ? "over" : "left"}</p><p><span id="eaten">${round(total.kcal)} cal</span> of ${round(goal.kcal)}</p><p class="says">${words}</p></div></div></div>
   <button class="rings" data-swap aria-label="${view.showLeft ? "Show how much you ate" : "Show how much is left"}">${MACROS.map(([k, name]) => { const more = goal[k] - total[k];
     return `<span class="card ${k}">${ring(k, total[k], goal[k])}<b>${view.showLeft ? round(Math.abs(more)) : round(total[k])} g</b><small>${name}${view.showLeft ? (more < 0 ? " over" : " left") : ` of ${round(goal[k])}`}</small></span>`; }).join("")}</button>
   ${MEALS.map((meal) => {
     const mine = list.filter(([, e]) => e.meal === meal);
-    return `<div class="card meal ${meal}"><div class="meal-top"><span class="pic">${MEAL_PICS[meal]}</span><h2>${meal}${mine.length ? `<small>${round(addUp(mine).kcal)} cal</small>` : ""}</h2>
+    return `<div class="card meal ${meal}"><div class="meal-top">${MEAL_PICS[meal]}<h2>${meal}${mine.length ? `<small>${round(addUp(mine).kcal)} cal</small>` : ""}</h2>
       ${mine.length || Object.keys(data.meals).length || logged.size ? `<button class="round" data-meal="${meal}" aria-label="More for ${meal.toLowerCase()}">${icon("dots")}</button>` : ""}<button class="plus-meal" data-add="${meal}" aria-label="Log ${meal.toLowerCase()}">${icon("plus")}</button></div>
       ${mine.length ? `<ul>${mine.map(([id, e]) => `<li><button data-entry="${esc(id)}">${foodPic(e.name)}<span>${esc(e.name)}${sheets.tag(e.food)}
         <small>${esc([amount(e), e.note, e.brand].filter(Boolean).join(", "))}</small></span><b>${round(e.each.kcal * e.qty)}</b></button></li>`).join("")}</ul>` : ""}</div>`;
@@ -100,7 +100,7 @@ function drawProgress() {
     if (!(lb >= 50 && lb <= 1000)) { toast(`Type your weight, like ${units === "kg" ? 68 : 150}`); return; }
     const day = dayKey(), plan = data.settings.plan;
     const won = plan && ((plan.aim === "bulk" && lb >= plan.target) || (plan.aim === "cut" && lb <= plan.target));
-    save(() => store.put("weights", day, { date: day, lb })).then((ok) => { if (ok && won) { confetti(); toast("You hit your target weight!"); } });
+    save(() => store.put("weights", day, { date: day, lb })).then((ok) => { if (ok && won) toast("You hit your target weight!"); });
   };
   const read = (e) => { const b = e.target.closest("[data-bar]"); if (b) $("readout").textContent = b.getAttribute("aria-label"); };
   const chart = page.querySelector(".chart");
@@ -132,11 +132,13 @@ const CLICKS = {
   ...SETUP_CLICKS,
   ...LOGIN_CLICKS,
   ...ACCOUNT_CLICKS,
+  ...STREAK_CLICKS,
   source(d) { finder.source = d.source; finder.group = ""; sheets.drawHits(); },
   group: (d) => sheets.openGroup(d.group),
   make: () => sheets.openMaker(),
   quickadd: (d) => sheets.openQuickAdd(d.quickadd || undefined),
-  menus() { closeSheet(); location.hash = "dining"; },
+  seeplace(d) { Object.assign(view, { town: true, place: d.seeplace, menuText: "" }); closeSheet(); if (pageName() === "dining") draw(); else location.hash = "dining"; },
+  menus() { view.town = false; closeSheet(); location.hash = "dining"; },
   back: () => sheets.openFinder(finder.meal, true),
   close: () => closeSheet(),
   step: (d) => sheets.changeOpen(d),
@@ -186,21 +188,14 @@ function draw() {
     if (a.hash === "#" + pageName()) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   document.body.dataset.page = pageName();
-  document.body.classList.toggle("no-chomp", !!data.settings.hideChomp);
+  useColor();
   drawFace();
   refreshAccount();
   PAGES[pageName()]();
   if (needsSetup() && !sheet.open) openSetup();
-  cheer();
+  checkStreak();
 }
 
-// confetti when u hit ur protein for the day, but only the moment it happens
-let before = null;
-function cheer() {
-  const now = { day: dayKey(), hit: addUp(entriesOn(dayKey())).protein >= goals().protein, goal: goals().protein };
-  if (before && !before.hit && now.hit && before.day === now.day && before.goal === now.goal) confetti();
-  before = now;
-}
 onResize(draw);
 
 // when the data changes (like ur phone added something), draw again. but not if ur
@@ -214,6 +209,7 @@ function dataChanged() {
 
 function begin(saved = {}) {
   Object.assign(view, saved.view, { foodsReady: false });
+  setTimeout(rememberStreak, 15000);
   store.start(dataChanged, () => { page.innerHTML = '<p class="wait">Can\'t reach your diary yet. Check your connection. It will open by itself once it connects.</p>'; });
   foods.loadFoods(sheets.drawHits).then(() => {
     view.foodsReady = true;

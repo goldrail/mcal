@@ -12,19 +12,19 @@ const HEALTHY_LOW = 18.5;        // under this BMI u count as underweight, so it
 const KG = 0.45359;              // 1 lb in kg
 
 export const AIMS = {
-  bulk: { pic: "💪", name: "Bulk", about: "Gain weight and build muscle" },
-  cut: { pic: "🔥", name: "Cut", about: "Lose weight and keep your muscle" },
-  keep: { pic: "⚖️", name: "Maintain", about: "Stay about where you are" },
+  bulk: { name: "Bulk", about: "Gain weight and build muscle" },
+  cut: { name: "Cut", about: "Lose weight and keep your muscle" },
+  keep: { name: "Maintain", about: "Stay about where you are" },
 };
 export const MOVES = [
-  [1.2, "🛋️", "Mostly sitting", "Classes, desk, not many workouts"],
-  [1.375, "🚶", "Lightly active", "Walking to class, 1 to 3 workouts a week"],
-  [1.55, "🏋️", "Pretty active", "3 to 5 workouts a week"],
-  [1.725, "🏃", "Super active", "6 or 7 workouts a week"],
+  [1.2, "Mostly sitting", "Classes, desk, not many workouts"],
+  [1.375, "Lightly active", "Walking to class, 1 to 3 workouts a week"],
+  [1.55, "Pretty active", "3 to 5 workouts a week"],
+  [1.725, "Super active", "6 or 7 workouts a week"],
 ];
 export const PACES = {
-  bulk: [["slow", "🐢", "Slow and lean"], ["fast", "🐇", "Faster"]],
-  cut: [["slow", "🐢", "Easy pace"], ["fast", "🐇", "Faster"]],
+  bulk: [["slow", "Slow and lean"], ["fast", "Faster"]],
+  cut: [["slow", "Easy pace"], ["fast", "Faster"]],
 };
 
 const meters = (me) => (me.ft * 12 + me.in) * 0.0254;
@@ -34,8 +34,8 @@ export const lowestTarget = (me) => Math.ceil((HEALTHY_LOW * meters(me) ** 2) / 
 // which goals make sense for this person
 export function allowed(me, aim) {
   if (aim === "keep") return "";
-  if (me.age < 18) return "You're under 18 and still growing, so I'll stick to maintaining. If you want to change your weight, a doctor can help you do it safely.";
-  if (aim === "cut" && bmi(me) < HEALTHY_LOW + 0.5) return "You're already near the low end of the healthy range for your height, so I can't set up a cut.";
+  if (me.age < 18) return "You're under 18 and still growing, so we'll stick to maintaining. If you want to change your weight, a doctor can help you do it safely.";
+  if (aim === "cut" && bmi(me) < HEALTHY_LOW + 0.5) return "You're already near the low end of the healthy range for your height, so we can't set up a cut.";
   return "";
 }
 

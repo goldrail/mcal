@@ -4,7 +4,7 @@
   "description": "Calorie tracker with UMich dining hall dishes",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f1f4fb",
+  "background_color": "#f5f5f2",
   "theme_color": "#14365f",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
