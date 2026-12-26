@@ -43,6 +43,12 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `foods.js` | Loads the foods and does the searching |
 | `store.js` | Saves your diary |
 | `cloud.js` | Google login, and saving your diary online with Firebase |
+| `fitness.js` | The Fitness page and the workout card on Today |
+| `workouts.js` | Every exercise, and how they turn into a plan. Sources are at the top |
+| `gym.js` | Logging a workout or activity, the rest timer, history and your best sets |
+| `chart.js` | The line charts |
+| `water.js` | The water card on Today |
+| `tips.js` | Looks at what you logged and picks up to 3 tips |
 | `friends.js` | Usernames (only one person can have each), adding friends, and what they can see |
 | `login.js` | The Google button, logging out and deleting an account |
 | `firebase-config.js` | Says which Firebase project is yours. The Google button only shows up once this is filled in |

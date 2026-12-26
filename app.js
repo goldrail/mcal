@@ -16,12 +16,16 @@ import { drawWebToday } from "./web.js";
 import { bar, ring, bigRing, planCard } from "./parts.js";
 import { dayNote, foodPic, MEAL_PICS } from "./fun.js";
 import { streakPill, streakCard, sayHello, useColor, checkStreak, rememberStreak, STREAK_CLICKS } from "./streak.js";
-import { showWeight, toLb } from "./plan.js";
+import { fromLb, showWeight, toLb } from "./plan.js";
 import { LOGIN_CLICKS } from "./login.js";
 import { says, scene, BUDDY_CLICKS } from "./characters.js";
 import { useLook, LOOK_CLICKS } from "./look.js";
 import { drawFace, refreshAccount, ACCOUNT_CLICKS } from "./account.js";
 import { drawFriends, checkFriends, onFriends, requests, progressTabs, FRIEND_CLICKS } from "./friends.js";
+import { drawWorkout, onGym, GYM_CLICKS } from "./gym.js";
+import { waterCard, WATER_CLICKS } from "./water.js";
+import { lineChart } from "./chart.js";
+import { drawFitness, fitCard, FITNESS_CLICKS } from "./fitness.js";
 import { needsSetup, openSetup, SETUP_CLICKS } from "./setup.js";
 
 // ---------- today ----------
@@ -55,6 +59,7 @@ function drawDiary() {
       ${mine.length ? `<ul>${mine.map(([id, e]) => `<li><button data-entry="${esc(id)}">${foodPic(e.name)}<span>${esc(e.name)}${sheets.tag(e.food)}
         <small>${esc([amount(e), e.note, e.brand].filter(Boolean).join(", "))}</small></span><b>${round(e.each.kcal * e.qty)}</b></button></li>`).join("")}</ul>` : ""}</div>`;
   }).join("")}
+  ${waterCard()}${view.day === dayKey() ? fitCard() : ""}
   <details class="card more"><summary>All nutrients</summary>
     <dl>${NUTRIENTS.slice(4).map(([k, name, unit]) => `<div><dt>${name}</dt><dd>${round(total[k])} ${unit}</dd></div>`).join("")}</dl>
     <p class="note">Some foods don't list every nutrient, so these can come out low.</p></details>`;
@@ -98,6 +103,7 @@ function drawProgress() {
     <div class="card pad"><h2>Daily average</h2><dl>${NUTRIENTS.slice(1).map(([k, name, u]) => `<div><dt>${name}</dt><dd>${logged.length ? round(avg(k)) + " " + u : "–"}</dd></div>`).join("")}</dl></div>
     <div class="card pad"><h2>Weight</h2>
       <form id="weight-form"><label class="fill"><input id="weight" inputmode="decimal" placeholder="Today's weight" autocomplete="off" aria-label="Today's weight"><i>${units}</i></label><button class="soft">Save</button></form>
+      ${lineChart("weight", weights.map((w) => ({ date: w.date, n: fromLb(w.lb, units) })), { show: (n) => `${n} ${units}`, goal: data.settings.plan && data.settings.plan.aim !== "keep" ? fromLb(data.settings.plan.target, units) : null, empty: "Save your weight on 2 days to see a chart." })}
       <ul class="weights">${weights.slice(-8).reverse().map((w) => `<li><span>${esc(dayName(w.date))}</span><b>${esc(showWeight(w.lb, units))}</b><button class="round" data-weight="${esc(w.date)}" aria-label="Delete ${esc(dayName(w.date))}">${icon("close")}</button></li>`).join("")}</ul></div></section></div>`;
   $("weight-form").onsubmit = (e) => {
     e.preventDefault();
@@ -141,6 +147,9 @@ const CLICKS = {
   ...LOOK_CLICKS,
   ...BUDDY_CLICKS,
   ...FRIEND_CLICKS,
+  ...FITNESS_CLICKS,
+  ...GYM_CLICKS,
+  ...WATER_CLICKS,
   source(d) { finder.source = d.source; finder.group = ""; sheets.drawHits(); },
   group: (d) => sheets.openGroup(d.group),
   make: () => sheets.openMaker(),
@@ -187,13 +196,13 @@ document.addEventListener("keydown", (e) => {
 
 // ---------- start ----------
 
-const PAGES = { diary: drawDiary, dining: drawMenu, progress: drawProgress, friends: drawFriends };
+const PAGES = { diary: drawDiary, dining: drawMenu, progress: drawProgress, friends: drawFriends, fitness: drawFitness, workout: drawWorkout };
 const pageName = () => { const name = location.hash.slice(1).split("/")[0]; return PAGES[name] ? name : "diary"; };
 
 function draw() {
   if (store.place === "loading") return;
   document.querySelectorAll("nav a").forEach((a) => {
-    if (a.hash === "#" + (pageName() === "friends" && !isWeb() ? "progress" : pageName())) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (a.hash === "#" + (pageName() === "workout" && isWeb() ? "fitness" : ["friends", "fitness", "workout"].includes(pageName()) && !isWeb() ? "progress" : pageName())) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   document.body.dataset.page = pageName();
   useColor();
@@ -211,6 +220,7 @@ onResize(draw);
 // when the data changes (like ur phone added something), draw again. but not if ur
 // in the middle of typing in a box, cuz that would erase it
 function dataChanged() {
+  if (pageName() === "workout" && document.activeElement?.dataset.cell) return;
   if (["menu-find", "friend-find", "username"].includes(document.activeElement?.id)) return;
   const keep = $("weight")?.value;
   draw();
@@ -223,13 +233,14 @@ function begin(saved = {}) {
   store.start(dataChanged, () => { page.innerHTML = '<p class="wait">Can\'t reach your diary yet. Check your connection. It will open by itself once it connects.</p>'; });
   foods.loadFoods(sheets.drawHits).then(() => {
     view.foodsReady = true;
-    if (pageName() === "dining") draw();
+    if (["dining", "fitness"].includes(pageName())) draw();
     sheets.drawHits();
   }).catch((e) => { console.error(e); toast("The food list didn't load. Refresh the page to try again."); });
 }
 
 addEventListener("hashchange", () => { if (sheet.open) closeSheet(); draw(); scrollTo(0, 0); });
-onFriends(() => { if (["menu-find", "friend-find", "username"].includes(document.activeElement?.id) && pageName() !== "friends") return; draw(); });
+onGym(() => draw());
+onFriends(() => { if (document.activeElement?.dataset.cell) return; if (["menu-find", "friend-find", "username"].includes(document.activeElement?.id) && pageName() !== "friends") return; draw(); });
 useLook(undefined, false);
 // if u leave the app open overnight, go to the new day when u come back
 let lastToday = dayKey();

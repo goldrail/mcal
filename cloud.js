@@ -1,7 +1,7 @@
 // cloud.js = google login, and saving ur diary online so all ur devices match
 //
 // it uses firebase, which is google's free thing for logins and saving data. its laid out like this:
-//   users/<ur id>                   ur settings, saved meals, favorites, weights and foods u made
+//   users/<ur id>                   ur settings, saved meals, favorites, weights, workouts, water and foods u made
 //   users/<ur id>/days/2026-12-25   everything u ate that day
 //   usernames/<name>                whose username that is
 //   people/<ur id>                  ur username and character, so friends can find u
@@ -51,6 +51,7 @@ export function whyNot(e) {
   return "Google login didn't work. Try again in a minute.";
 }
 
+const KEPT = ["foods", "favs", "weights", "meals", "workouts", "water"];
 const profile = () => fb.doc(db, "users", me.uid);
 const dayDoc = (day) => fb.doc(db, "users", me.uid, "days", day);
 // firebase doesnt like lists inside of lists, so each thing gets saved as text
@@ -69,7 +70,7 @@ export function listen(since, tell) {
   return Promise.all([
     watch(profile(), (snap) => {
       const saved = snap.data() || {};
-      tell({ settings: saved.settings ? JSON.parse(saved.settings) : {}, ...Object.fromEntries(["foods", "favs", "weights", "meals"].map((k) => [k, unpack(saved[k])])) });
+      tell({ settings: saved.settings ? JSON.parse(saved.settings) : {}, ...Object.fromEntries(KEPT.map((k) => [k, unpack(saved[k])])) });
     }),
     watch(fb.query(fb.collection(db, "users", me.uid, "days"), fb.where(fb.documentId(), ">=", since)),
       (snap) => tell({ log: Object.assign({}, ...snap.docs.map((d) => unpack(d.data().entries))) })),
@@ -103,7 +104,7 @@ export const saveSettings = (value) => fb.setDoc(profile(), { settings: JSON.str
 // puts a whole diary in ur account, for when u used mcal before logging in
 export async function moveIn(mine, now) {
   const todo = [];
-  for (const list of ["log", "foods", "favs", "weights", "meals"]) {
+  for (const list of ["log", ...KEPT]) {
     for (const [id, value] of Object.entries(mine[list] || {})) if (!now[list][id]) todo.push([list, id, value]);
   }
   for (let i = 0; i < todo.length; i += 200) {

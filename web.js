@@ -5,6 +5,8 @@ import { $, page, view, MEALS, icon, esc, round, small, nice, goals, entriesOn, 
 import { tag } from "./sheets.js";
 import { ring, bigRing } from "./parts.js";
 import { streakPill, streakCard } from "./streak.js";
+import { waterCard } from "./water.js";
+import { fitCard } from "./fitness.js";
 import { dayNote, foodPic, MEAL_PICS } from "./fun.js";
 import { says, scene } from "./characters.js";
 
@@ -41,7 +43,7 @@ export function drawWebToday(goDay) {
     <div class="web-cols"><section class="card scroll"><table class="diary"><thead><tr><th>Food</th><th>Servings</th><th>Cal</th><th>Protein</th><th>Carbs</th><th>Fat</th><th></th></tr></thead>
       ${MEALS.map((meal, i) => `<tbody><tr class="group ${meal}"><th colspan="2">${MEAL_PICS[meal]}${meal}</th><th>${byMeal[i][1] ? round(byMeal[i][1]) : ""}</th><th colspan="4"><button class="soft" data-add="${meal}">Add food</button><button class="round" data-meal="${meal}" aria-label="More for ${meal.toLowerCase()}">${icon("dots")}</button></th></tr>${rows(meal)}</tbody>`).join("")}</table>
       <details class="more"><summary>All nutrients</summary><dl>${NUTRIENTS.slice(4).map(([k, name, unit]) => `<div><dt>${name}</dt><dd>${round(total[k])} ${unit}</dd></div>`).join("")}</dl><p class="note">Some foods don't list every nutrient, so these can come out low.</p></details></section>
-    <aside>${meals.length ? `<h2>Saved meals</h2><ul class="card quick">${meals.map(([id, m]) => quick(`data-usemeal="${esc(id)}"`, m.name, `${round(m.items.reduce((t, e) => t + (e.each.kcal || 0) * e.qty, 0))} cal`)).join("")}</ul>` : ""}
+    <aside>${waterCard()}${view.day === dayKey() ? fitCard() : ""}${meals.length ? `<h2>Saved meals</h2><ul class="card quick">${meals.map(([id, m]) => quick(`data-usemeal="${esc(id)}"`, m.name, `${round(m.items.reduce((t, e) => t + (e.each.kcal || 0) * e.qty, 0))} cal`)).join("")}</ul>` : ""}
       <h2>Eat again</h2>${again.length ? `<ul class="card quick">${again.map(([id, e]) => quick(`data-again="${esc(id)}"`, e.name, [`${round(e.each.kcal * e.qty)} cal`, e.unit === "gram" ? `${small(e.qty)} g` : `${nice(e.qty)} × ${e.unit.replace(/^1 /, "")}`, e.note].filter(Boolean).join(", "))).join("")}</ul>` : '<p class="note">Foods you log show up here.</p>'}
       <p class="keys"><kbd>/</kbd> to search, <kbd>←</kbd> <kbd>→</kbd> to change days</p></aside></div>`;
   $("day-pick").onchange = (e) => e.target.value && goDay(e.target.value);

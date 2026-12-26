@@ -10,6 +10,7 @@ import { $, sheet, icon, esc, round, goals, toast, save, openSheet } from "./hel
 import { AIMS, showWeight } from "./plan.js";
 import { look, useLook } from "./look.js";
 import { myName, userBox, hookName, takeName } from "./friends.js";
+import { cupGoal } from "./water.js";
 import { googleButton, PRIVACY } from "./login.js";
 
 // ---------- the button that opens it ----------
@@ -63,7 +64,7 @@ const SCREENS = {
 
   goals() {
     const goal = goals();
-    return { title: "Daily goals", back: true, html: `<form id="goal-form"><div class="card lines">${NUTRIENTS.slice(0, 4).map(([k, name, u]) => `<label class="line"><span>${name}</span><span class="fill"><input id="goal-${k}" inputmode="decimal" value="${esc(goal[k])}" autocomplete="off" required><i>${u || "cal"}</i></span></label>`).join("")}</div>
+    return { title: "Daily goals", back: true, html: `<form id="goal-form"><div class="card lines">${NUTRIENTS.slice(0, 4).map(([k, name, u]) => `<label class="line"><span>${name}</span><span class="fill"><input id="goal-${k}" inputmode="decimal" value="${esc(goal[k])}" autocomplete="off" required><i>${u || "cal"}</i></span></label>`).join("")}<label class="line"><span>Water</span><span class="fill"><input id="goal-cups" inputmode="numeric" value="${cupGoal()}" autocomplete="off" required><i>cups</i></span></label></div>
       <p class="note">${data.settings.goals ? "Type your own numbers if you'd rather not use the plan's." : "These are the standard amounts from US nutrition labels until you make a plan or type your own."}</p>
       <div class="foot"><p id="goal-no" role="alert"></p><button class="main">Save goals</button></div></form>` };
   },
@@ -73,6 +74,7 @@ const SCREENS = {
       <p>UMich dishes come from MyNutrition. Sharetea's numbers come from its own chart. Qdoba, The Great Greek and Insomnia Cookies come from bowlmacros.com. Dunkin' comes from caloriedetails.com. For Ann Arbor places where we couldn't find numbers, we estimate from their menus. mcal isn't connected to any restaurant or to the University of Michigan. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
       <p>If counting starts to feel stressful, take a break from it. University Health and Counseling at UMich has dietitians and counselors who can help.</p>
       <p>mcal is a student project and isn't run by the University of Michigan.</p>
+      <p>Workout suggestions follow the <a href="https://acsm.org/resistance-training-guidelines-update-2026/">American College of Sports Medicine</a> and the <a href="https://www.cdc.gov/physical-activity-basics/guidelines/adults.html">CDC</a>.</p>
       <p>Plans use the Mifflin-St Jeor formula, <a href="https://pubmed.ncbi.nlm.nih.gov/31247944/">this review</a> for bulking and protein, and <a href="https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss">Harvard Health's advice</a> on losing weight. They're estimates, not medical advice.</p></div>` }),
 };
 
@@ -115,7 +117,11 @@ async function saveGoals(e) {
   if (!(set.kcal >= 800 && set.kcal <= 10000) || ![set.protein, set.carbs, set.fat].every((n) => n >= 1 && n <= 2000)) {
     $("goal-no").textContent = "Calories should be 800 to 10,000, and the others 1 to 2,000 grams."; return;
   }
-  if (await change({ goals: set })) { showAccount(); toast("Goals saved"); }
+  const cups = Math.round(Number($("goal-cups").value));
+  if (!(cups >= 1 && cups <= 20)) { $("goal-no").textContent = "Water should be 1 to 20 cups."; return; }
+  // only save the food goals if u changed them, so changing water doesnt turn off the standard ones
+  const same = Object.entries(set).every(([k, n]) => n === Math.round(goals()[k]));
+  if (await change({ cups, ...(same ? {} : { goals: set }) })) { showAccount(); toast("Goals saved"); }
 }
 
 const SET = {

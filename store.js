@@ -10,11 +10,11 @@
 
 import * as cloud from "./cloud.js";
 
-const LISTS = ["log", "foods", "favs", "weights", "meals"];
+const LISTS = ["log", "foods", "favs", "weights", "meals", "workouts", "water"];
 const BOX = "mcal-v1";
 const DAYS_LOADED = 70;
 
-export const data = { log: {}, foods: {}, favs: {}, weights: {}, meals: {}, settings: {} };
+export const data = { log: {}, foods: {}, favs: {}, weights: {}, meals: {}, workouts: {}, water: {}, settings: {} };
 export let place = "loading";   // turns into "account", "google" or "device"
 
 let changed = () => {};
@@ -112,7 +112,7 @@ export async function signIn() {
   await cloud.signIn();
   await useGoogle();
   const mine = readDevice();
-  return ["log", "foods", "favs", "weights", "meals"].some((k) => Object.keys(mine[k] || {}).length > 0) || !!mine.settings?.plan;
+  return LISTS.some((k) => Object.keys(mine[k] || {}).length > 0) || !!mine.settings?.plan;
 }
 export async function moveIn() {
   await cloud.moveIn(readDevice(), data);

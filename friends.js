@@ -155,8 +155,8 @@ export function drawFriends() {
   hookUp();
 }
 // phones dont have room for a friends button at the bottom, so its a tab on progress
-export const progressTabs = (now) => `<div class="top"><h1>${now === "friends" ? "Friends" : "Progress"}</h1></div>
-  <div class="seg sides" role="group" aria-label="Progress or friends">${[["progress", "My progress"], ["friends", "Friends"]].map(([k, name]) => `<button data-goto="${k}" aria-pressed="${k === now}">${name}${k === "friends" && requests().length ? `<em class="count">${requests().length}</em>` : ""}</button>`).join("")}</div>`;
+export const progressTabs = (now) => `<div class="top"><h1>${{ progress: "Progress", fitness: "Fitness", friends: "Friends" }[now]}</h1></div>
+  <div class="seg sides" role="group" aria-label="Progress, fitness or friends">${[["progress", "Progress"], ["fitness", "Fitness"], ["friends", "Friends"]].map(([k, name]) => `<button data-goto="${k}" aria-pressed="${k === now}">${name}${k === "friends" && requests().length ? `<em class="count">${requests().length}</em>` : ""}</button>`).join("")}</div>`;
 
 // after u join
 export function showNext() {
