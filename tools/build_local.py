@@ -10,6 +10,7 @@ to add a dish: find the place in PLACES, copy a line and change it. run it with:
 import json
 
 import campus
+import more_places
 from build_umich import DATA, write_rows
 from split_dish import load_rows
 
@@ -398,7 +399,7 @@ PLACES = [
 ]
 PIECES["japchae side"] = ("carbs", "Side of japchae", {"g:f56116990": 80, OIL: 5, SUGAR: 4, SOY: 8})
 
-PIECES.update(campus.PIECES)
+PIECES.update({**campus.PIECES, **more_places.PIECES})
 # the emoji just says what kind of place it is, so the app can draw its own picture
 KIND = {"🍜": "noodles", "🍛": "bowl", "🍲": "soup", "🌮": "taco", "🍕": "pizza", "🧋": "boba", "🍔": "burger", "🥪": "sandwich", "🥐": "bakery", "🥙": "pita"}
 
@@ -511,17 +512,18 @@ def main():
     rows, places = [], []
     menu = {row[0]: row for row in json.loads((DATA / "restaurants.json").read_text(encoding="utf-8"))}
     rice = [round(n, 1) for n in add_up({"g:f56205001": 312})]
-    for place, address, picture, brand in campus.CHAINS:
+    for place, address, picture, brand in campus.CHAINS + more_places.CHAINS:
         made = campus.builders(place, menu, slug, rice)
         rows += made
         # the rest are just links to restaurants.json, so theyre not saved twice
         links = sorted((r for r in menu.values() if r[2] == brand), key=lambda r: r[1])
         places.append([place, address, picture, [r[0] for r in made + links]])
-    for place, address, picture, foods in PLACES + campus.PLACES:
+    for place, address, picture, foods in PLACES + campus.PLACES + more_places.PLACES + more_places.NUMBERS:
         if foods == "chart":
             made = [sharetea(line) for line in SHARETEA.strip().splitlines()]
-        elif foods == "greek":
-            made = [[slug(place, n), n, place, 0, *campus.four(nums), [["1 order", 0]], 0, "", "unchecked", None] for n, nums in campus.GREEK.items()]
+        elif foods == "greek" or isinstance(foods, dict):   # numbers that are already done, nothing to add up
+            done = campus.GREEK if foods == "greek" else foods
+            made = [[slug(place, n), n, place, 0, *campus.four(nums), [["1 order", 0]], 0, "", "unchecked", None] for n, nums in done.items()]
         else:
             made = []
             for food in foods:

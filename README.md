@@ -31,10 +31,11 @@ This copy keeps its own diary in your browser. It doesn't share with the claude.
 | `web.js` | The Today page on a computer, which looks different from the phone one |
 | `setup.js` | The questions you get the first time you open it |
 | `plan.js` | The math that turns your answers into calories and macros. All the numbers are at the top |
-| `fun.js` | The logo and the little food drawings |
+| `fun.js` | The logo, Chomp and the little food drawings |
 | `streak.js` | Streaks, days off and the colors you unlock. The rewards list is at the top |
 | `parts.js` | The rings, bars and plan card that the phone and website both use |
-| `account.js` | The panel that slides in from the side: your account, light and dark mode, goals and settings |
+| `account.js` | The panel that slides in from the side: your account, goals and settings |
+| `look.js` | Light and dark mode, and the smooth fade between them |
 | `menu.js` | The dining hall menus, with the filters and sorting |
 | `sheets.js` | The pop-ups: searching, picking how much you ate, making a food |
 | `helpers.js` | Small tools the other files share, plus the icons |
@@ -82,7 +83,7 @@ To add a drink, an ice cream flavor or a build-your-own meal, edit the lists in 
 cd ~/Downloads/mcal-app && python3 tools/build_always.py
 ```
 
-To add a restaurant or a dish around Ann Arbor, edit the lists in `tools/build_local.py` or `tools/campus.py` and run:
+To add a restaurant or a dish around Ann Arbor, edit the lists in `tools/build_local.py`, `tools/campus.py` or `tools/more_places.py` and run:
 
 ```
 cd ~/Downloads/mcal-app && python3 tools/build_local.py
@@ -106,7 +107,7 @@ UMich only gives numbers for the whole dish, but it lists the ingredients with t
 
 - **UMich dishes:** MyNutrition, through the scraper. The numbers are approximate.
 - **Always there:** fountain drinks, ice cream and build-your-own meals. UMich doesn't list most of these on its menus, so they're copied from the other sources, and your hall might not have every one.
-- **On and near campus:** chains like Panda Express and Panera use the restaurant data below. Qdoba and The Great Greek come from bowlmacros.com, and the app marks them as unchecked. Sharetea's numbers are from its own nutrition chart (large, 100% sugar), read through zolthealth.com. For places that don't post numbers, `tools/build_local.py` and `tools/campus.py` take the dishes off their menus and add up typical amounts of each ingredient. They're estimates, and the app says so.
+- **On and near campus:** chains like Panda Express and Panera use the restaurant data below. Qdoba, The Great Greek and Insomnia Cookies come from bowlmacros.com and Dunkin' comes from caloriedetails.com, and the app marks them as unchecked. Sharetea's numbers are from its own nutrition chart (large, 100% sugar), read through zolthealth.com. For places that don't post numbers, `tools/build_local.py`, `tools/campus.py` and `tools/more_places.py` take the dishes off their menus and add up typical amounts of each ingredient. They're estimates, and the app says so.
 - **Basics:** the plain versions, like "Pizza" and "Egg, fried", are USDA foods with simpler names and sizes. The list is in `tools/build_basics.py`.
 - **Everyday foods:** USDA National Nutrient Database, release 28. It's from 2015, so its restaurant items are dated. Cooked meals like burrito bowls and pho come from the USDA's FNDDS 2019-2020.
 - **Restaurants:** [Snackly's US restaurant dataset](https://caloaiapp.com/coach-score-index), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with rows that don't add up left out. More fast food (2018) and Starbucks drinks (2021) come from [TidyTuesday](https://github.com/rfordatascience/tidytuesday). The app says when a number is old or unchecked. Keep this credit too.

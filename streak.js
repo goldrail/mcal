@@ -3,6 +3,8 @@
 // u only ever get stuff for LOGGING. eating less never earns anything, thats on purpose
 import * as store from "./store.js";
 import { data, dayKey, addDays } from "./store.js";
+import { chomp } from "./fun.js";
+import { smoothly, paintTop } from "./look.js";
 import { icon, sheet, openSheet, sheetTop, save, dateText, dayName, toast } from "./helpers.js";
 
 // how many days u have to log in total, and the color u get. u keep these even if ur streak ends
@@ -59,7 +61,7 @@ export function openStreak() {
   const now = data.settings.color || "navy";
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   openSheet(`${sheetTop("Streak and rewards")}<div id="streak">
-    <div class="card pad flame-top">${icon("flame")}<p><b>${plural(s.count)}</b>${s.count ? "in a row" : "Log something today to start"}</p></div>
+    <div class="card pad flame-top">${chomp(s.loggedToday ? "yum" : "happy") || icon("flame")}<p><b>${plural(s.count)}</b>${s.count ? (s.loggedToday ? "in a row. Keep it going!" : "in a row. Log something today to keep it.") : "Log something today to start"}</p></div>
     <div class="card pad"><div class="days7">${week.map((d) => `<span class="${s.days.has(d) ? "yes" : ""}" aria-label="${dayName(d)}: ${s.days.has(d) ? "logged" : "not logged"}">${dateText(d, { weekday: "narrow" })}<i>${s.days.has(d) ? icon("check") : ""}</i></span>`).join("")}</div>
       <dl><div><dt>Days logged</dt><dd>${s.total}</dd></div><div><dt>Longest streak</dt><dd>${plural(s.best)}</dd></div><div><dt>Days off saved up</dt><dd>${s.skips}</dd></div></dl>
       <p class="note">Every 7 days in a row saves up a day off. If you miss a day, it gets used and your streak keeps going. You can hold 2.</p></div>
@@ -71,7 +73,10 @@ export function openStreak() {
 
 export function useColor() {
   const key = data.settings.color || "navy";
-  document.documentElement.dataset.theme = REWARDS.some((r) => r[1] === key) ? key : "navy";
+  const root = document.documentElement, want = REWARDS.some((r) => r[1] === key) ? key : "navy";
+  if (store.place === "loading" || (root.dataset.theme || "navy") === want) return;
+  smoothly(() => { root.dataset.theme = want; paintTop(); });
+  try { localStorage.setItem("mcal-color", want); } catch { /* private mode */ }   // so it opens in the right color next time
 }
 
 // says something the first time u log each day
@@ -93,5 +98,5 @@ export function checkStreak() {
 
 export const STREAK_CLICKS = {
   streak: () => openStreak(),
-  color: (d) => save(() => store.saveSettings({ ...data.settings, color: d.color })).then((ok) => { if (ok) { useColor(); openStreak(); } }),
+  color: (d) => save(() => store.saveSettings({ ...data.settings, color: d.color })).then((ok) => { if (ok) { const spot = sheet.scrollTop; useColor(); openStreak(); sheet.scrollTop = spot; } }),
 };

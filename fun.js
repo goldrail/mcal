@@ -1,17 +1,40 @@
-// fun.js = the logo, the little food drawings, and what the app says at the top of ur day
+// fun.js = the logo, chomp, the little food drawings, and what the app says at the top of ur day
+
+import { data } from "./store.js";
 
 // the logo is an m made of 2 arches
 export const logo = () => `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8.5" fill="#14365f" stroke="none"/><path d="M8 22.500v-7a4 4 0 0 1 8 0v7" stroke="#fff" stroke-width="3.4"/><path d="M16 15.500a4 4 0 0 1 8 0v7" stroke="#ffc72c" stroke-width="3.4"/></svg>`;
 
 // it never gets mad at u for eating
+// gives back [chomps mood, what he says]
 export function dayNote({ kcal, goal, proteinLeft, isToday }) {
-  if (!kcal) return isToday ? "Nothing logged yet today." : "Nothing logged this day.";
+  if (!kcal) return isToday ? ["happy", "Hey! What did you eat today?"] : ["sleepy", "Nothing logged this day."];
   const part = kcal / goal;
-  if (part > 1.1) return "Over today's goal. One day won't change much.";
-  if (part >= 0.9) return proteinLeft > 10 ? `Almost there. ${proteinLeft} g of protein to go.` : "Right around your goal.";
-  if (proteinLeft <= 0) return "You hit your protein goal.";
-  return `${proteinLeft} g of protein to go.`;
+  if (part > 1.1) return ["happy", "A bit over today, and that's okay. One day won't change much."];
+  if (part >= 0.9) return proteinLeft > 10 ? ["happy", `Almost there! ${proteinLeft} g of protein to go.`] : ["yum", "Nice, you're right around your goal."];
+  if (proteinLeft <= 0) return ["yum", "You hit your protein goal. Nice work!"];
+  return ["happy", `${part < 0.5 ? "Good start!" : "Looking good!"} ${proteinLeft} g of protein to go.`];
 }
+
+// ---------- chomp ----------
+// hes a wolverine cub. mood is happy, yum or sleepy. u can turn him off in settings
+const EYES = {
+  happy: '<g class="eyes"><circle cx="34" cy="51" r="7.2" fill="#fff"/><circle cx="66" cy="51" r="7.2" fill="#fff"/><circle cx="35" cy="51.5" r="4.9" fill="#1c130d"/><circle cx="65" cy="51.5" r="4.9" fill="#1c130d"/><circle cx="36.8" cy="49.6" r="1.6" fill="#fff"/><circle cx="66.8" cy="49.6" r="1.6" fill="#fff"/></g>',
+  yum: '<path d="M27 53q7-9 14 0M59 53q7-9 14 0" stroke="#fff" stroke-width="3.6"/>',
+  sleepy: '<path d="M27 51q7 6 14 0M59 51q7 6 14 0" stroke="#fff" stroke-width="3.4"/>',
+};
+const MOUTHS = {
+  happy: '<path d="M43 71q3.500 4 7 0 3.500 4 7 0" stroke="#3a2418" stroke-width="2.600"/>',
+  yum: '<path stroke="none" d="M42 70h16q-1 9-8 9t-8-9z" fill="#3a2418"/><path d="M46 77q4-3.500 8 0-1.500 2-4 2t-4-2z" fill="#f08a7a"/>',
+  sleepy: '<path d="M46 72.500q4 2 8 0" stroke="#3a2418" stroke-width="2.600"/>',
+};
+export const chomp = (mood = "happy") => data.settings.noChomp ? "" : `<svg class="chomp" viewBox="0 0 100 100" stroke="none" aria-hidden="true">
+  <circle cx="21" cy="29" r="12" fill="#5a3925"/><circle cx="79" cy="29" r="12" fill="#5a3925"/><circle cx="22" cy="30" r="6" fill="#d9a873"/><circle cx="78" cy="30" r="6" fill="#d9a873"/>
+  <path d="M50 17c24 0 40 15 40 36 0 20-17 33-40 33S10 73 10 53c0-21 16-36 40-36z" fill="#5a3925"/>
+  <path d="M50 24c14 0 25 5 31 14-8-3-15-2-20 1-4 2-7 3-11 3s-7-1-11-3c-5-3-12-4-20-1 6-9 17-14 31-14z" fill="#e3b680"/>
+  <ellipse cx="50" cy="69" rx="18" ry="13" fill="#f0d3a8"/><path d="M43.500 61q6.500-3.500 13 0-1 6-6.500 6.500-5.500-.5-6.500-6.500z" fill="#2a1a12"/>
+  ${EYES[mood].replace("<path", '<path fill="none" stroke-linecap="round"')}<g fill="none" stroke-linecap="round">${MOUTHS[mood]}</g>
+  <path d="M22 80q28 15 56 0l3 8q-31 16-62 0z" fill="#ffc72c"/><path d="M62 88l10-3 4 12-9 1z" fill="#efb310"/></svg>`;
 
 // ---------- food drawings ----------
 // [color, the lines]. the color is just what kind of food it is: grain, meat, veg, drink, sweet or other

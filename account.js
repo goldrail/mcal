@@ -8,22 +8,8 @@ import * as foods from "./foods.js";
 import { NUTRIENTS } from "./foods.js";
 import { $, sheet, icon, esc, round, goals, toast, save, openSheet } from "./helpers.js";
 import { AIMS, showWeight } from "./plan.js";
+import { look, useLook } from "./look.js";
 import { googleButton, PRIVACY } from "./login.js";
-
-// ---------- light and dark mode ----------
-// this one is saved on the device, not in ur account, cuz u might want dark on ur phone and light on ur laptop
-const LOOK = "mcal-look";
-const readLook = () => { try { return localStorage.getItem(LOOK) || "auto"; } catch { return "auto"; } };
-let look = readLook();
-export function useLook(now = look) {
-  look = now;
-  try { localStorage.setItem(LOOK, now); } catch { /* private mode. it still works till u close the tab */ }
-  document.documentElement.style.colorScheme = now === "auto" ? "" : now;
-  for (const tag of document.querySelectorAll('meta[name="theme-color"]')) {
-    const dark = now === "auto" ? tag.media.includes("dark") : now === "dark";
-    tag.content = dark ? "#111418" : "#f5f5f2";
-  }
-}
 
 // ---------- the button that opens it ----------
 const person = () => (store.place === "google" ? cloud.user() : null);
@@ -53,7 +39,8 @@ const SCREENS = {
     const { plan, me } = data.settings, goal = goals(), halls = [...new Set(foods.menus.map((m) => m[1]))].sort();
     const planText = !plan ? "Bulk, cut or maintain" : plan.aim === "keep" ? `Staying around ${showWeight(plan.start, me.units)}` : `${AIMS[plan.aim].name} to ${showWeight(plan.target, me.units)}`;
     return { title: "Account", html: `${whoAmI()}
-      <h2>Look</h2><div class="card lines">${seg("look", "Theme", look, [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]])}
+      <h2>Look</h2><div class="card lines">${seg("look", "Theme", look, [["auto", "Auto"], ["light", `${icon("sun")}Light`], ["dark", `${icon("moon")}Dark`]])}
+        ${toggle("chomp", "Show Chomp", "The little wolverine", !data.settings.noChomp)}
         <button class="line flip" data-streak><span>Color<small>Unlock more by logging your food</small></span>${icon("next")}</button></div>
       <h2>Goals</h2><div class="card">${go('data-setup="aim"', "flag", plan ? "Your plan" : "Make a plan", planText)}
         ${go('data-account="goals"', "target", "Daily goals", `${round(goal.kcal)} cal, ${round(goal.protein)} g protein, ${round(goal.carbs)} g carbs, ${round(goal.fat)} g fat`)}</div>
@@ -75,7 +62,7 @@ const SCREENS = {
 
   about: () => ({ title: "About mcal", back: true, html: `<div class="card text">
       <p>${store.place === "account" ? "Your diary is saved to your Claude account, so it matches on every device you sign in on. Only you can see it." : store.place === "google" ? PRIVACY.replace("Logging in saves your diary online", "Your diary is saved online") : "Your diary is saved on this device only."}</p>
-      <p>UMich dishes come from MyNutrition. Sharetea's numbers come from its own chart. Qdoba and The Great Greek come from bowlmacros.com. For Ann Arbor places where we couldn't find numbers, we estimate from their menus. mcal isn't connected to any restaurant or to the University of Michigan. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
+      <p>UMich dishes come from MyNutrition. Sharetea's numbers come from its own chart. Qdoba, The Great Greek and Insomnia Cookies come from bowlmacros.com. Dunkin' comes from caloriedetails.com. For Ann Arbor places where we couldn't find numbers, we estimate from their menus. mcal isn't connected to any restaurant or to the University of Michigan. Everyday foods come from the USDA. Restaurant foods come from <a href="https://caloaiapp.com/coach-score-index">Snackly's restaurant dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some rows left out) and <a href="https://github.com/rfordatascience/tidytuesday">TidyTuesday</a>. Brand foods come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers type in labels, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. If a number looks off, trust the package.</p>
       <p>If counting starts to feel stressful, take a break from it. University Health and Counseling at UMich has dietitians and counselors who can help.</p>
       <p>mcal is a student project and isn't run by the University of Michigan.</p>
       <p>Plans use the Mifflin-St Jeor formula, <a href="https://pubmed.ncbi.nlm.nih.gov/31247944/">this review</a> for bulking and protein, and <a href="https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss">Harvard Health's advice</a> on losing weight. They're estimates, not medical advice.</p></div>` }),
@@ -111,7 +98,8 @@ async function saveGoals(e) {
 }
 
 const SET = {
-  look(v) { useLook(v); refreshAccount(); },
+  look: (v) => useLook(v),
+  chomp: (v) => change({ noChomp: v === "off" }),
   units: (v) => change({ me: { ...data.settings.me, units: v } }),
   week: (v) => change({ monday: v === "mon" }),
 };
@@ -121,6 +109,6 @@ export const ACCOUNT_CLICKS = {
     const { set, value } = d;
     SET[set](value);
     // drawing it again loses ur spot on the keyboard, so put it back
-    sheet.querySelector(`[data-set="${set}"][data-value="${value}"]`)?.focus({ preventScroll: true });
+    if (set !== "look") sheet.querySelector(`[data-set="${set}"][data-value="${value}"]`)?.focus({ preventScroll: true });
   },
 };

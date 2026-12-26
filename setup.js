@@ -6,7 +6,7 @@ import * as store from "./store.js";
 import { data, dayKey } from "./store.js";
 import { $, sheet, icon, esc, round, save, toast, openSheet, closeSheet, dateText } from "./helpers.js";
 import { AIMS, MOVES, PACES, LOWEST, makePlan, allowed, lowestTarget, targetProblem, showWeight, toLb, fromLb } from "./plan.js";
-import { logo } from "./fun.js";
+import { logo, chomp } from "./fun.js";
 import { canLogin } from "./cloud.js";
 import { googleButton, login, PRIVACY } from "./login.js";
 
@@ -76,7 +76,7 @@ function show() {
   const s = STEPS[at](), steps = order(), n = steps.indexOf(at);
   openSheet(`<div class="bar setup-bar" tabindex="-1">${n ? `<button class="round" data-setupback aria-label="Back">${icon("back")}</button>` : "<i></i>"}
       <div class="dots" role="img" aria-label="Step ${n + 1} of ${steps.length}">${steps.map((_, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div><i></i></div>
-    <form id="setup" class="${s.big ? "hello" : ""}" novalidate>${s.big ? logo() : ""}<h1>${s.title}</h1>${s.sub ? `<p class="sub">${s.sub}</p>` : ""}<div class="answers">${s.html}</div>
+    <form id="setup" class="${s.big ? "hello" : ""}" novalidate>${s.big ? chomp() || logo() : ""}<h1>${s.title}</h1>${s.sub ? `<p class="sub">${s.sub}</p>` : ""}<div class="answers">${s.html}</div>
     <div class="foot"><p id="setup-no" role="alert"></p>${s.next ? `<button class="main ${s.quiet ? "quiet" : ""}">${s.next}</button>` : ""}${s.skip ? '<button type="button" class="link" data-setupskip>Skip for now</button>' : ""}</div></form>`, "setup");
   $("setup").onsubmit = (e) => { e.preventDefault(); next(); };
   sheet.querySelectorAll("#setup button:not(.main)").forEach((b) => { b.type = "button"; });
