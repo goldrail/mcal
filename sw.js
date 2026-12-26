@@ -1,6 +1,6 @@
 // sw.js = lets the app open even with no wifi
 // it always tries the internet first, and only uses the saved copy if that fails
-const SAVED = "mcal-16";
+const SAVED = "mcal-17";
 const FILES = ["./", "style.css", "app.js", "sheets.js", "menu.js", "web.js", "helpers.js", "store.js", "foods.js", "fun.js", "streak.js", "look.js", "characters.js", "friends.js", "cloud.js", "login.js", "account.js", "firebase-config.js", "lib/firebase.js", "plan.js", "setup.js", "parts.js", "fonts/bricolage.woff2", "manifest.webmanifest", "icons/icon-192.png",
   "data/umich.json", "data/menus.json", "data/always.json", "data/local.json", "data/basics.json", "data/everyday.json", "data/brands.json", "data/brands-more.json", "data/brands-extra.json", "data/restaurants.json", "data/survey.json"];
 

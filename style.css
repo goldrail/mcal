@@ -509,3 +509,4 @@ dialog.drawer[open] { animation-name: slide; } @keyframes slide { from { transfo
 .days-pick { margin-top: 4px; } .edit-me { padding-bottom: 18px; } .edit-me h2 { margin: 16px 4px 8px; }
 @media (min-width: 900px) { .web-only { display: flex; } .asked nav a[href="#progress"]::after { content: none; } .asked nav a[href="#friends"]::after { content: ""; position: absolute; top: 18px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--pop); } }
 .pop-up [data-how="remove"] { margin-top: 16px; }
+.ask-name .numbox { text-align: left; } .ask-name #name-form .main { margin-top: 10px; }

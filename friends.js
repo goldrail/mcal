@@ -8,6 +8,7 @@ import { $, page, sheet, icon, esc, goals, toast, save, openSheet, closeSheet, s
 import { draw as drawCharacter, looks, WHO, WEAR } from "./characters.js";
 import { streak } from "./streak.js";
 import { googleButton, PRIVACY } from "./login.js";
+import { needsSetup } from "./setup.js";
 
 const SITE = "https://goldrail.github.io/mcal/";
 const SHARE = [["streak", "My streak", "Days in a row and which days you logged"], ["goals", "How close I am to my goals", "A percent for calories and protein today, never the real numbers"]];
@@ -54,9 +55,31 @@ async function load() {
 // app.js calls this every time it draws. it checks for friend requests once, then keeps what u share up to date
 export function checkFriends() {
   if (store.place !== "google") return;
+  askSoon();
   if (state === "new") load();
   else if (state === "ready" && me) shareSoon();
 }
+
+// asks for a username once, after u log in and finish the first questions.
+// if they say not now it doesnt ask again, but the friends page still has it
+const shouldAsk = () => store.place === "google" && state === "ready" && !me && !data.settings.askedName && !needsSetup() && !location.hash.startsWith("#friends");
+let asking = false, askWait;
+function askSoon() {
+  clearTimeout(askWait);
+  if (shouldAsk()) askWait = setTimeout(() => {
+    if (!shouldAsk() || sheet.open || document.hidden) return;
+    asking = true;
+    openSheet(`${sheetTop("")}<div class="pop-up ask-name"><div class="prize">${drawCharacter("yum", looks().wear, looks().who)}</div><h1>Pick a username</h1>
+      <p>Friends use it to find you. People can see it with your character, but not your real name or email.</p>${nameForm()}<button class="link" data-close>Not now</button></div>`, "low");
+    hookUp();
+  }, 700);
+}
+sheet.addEventListener("close", () => {
+  if (asking) {
+    asking = false;
+    if (!me) store.saveSettings({ ...data.settings, askedName: true }).catch(console.error);
+  } else askSoon();
+});
 
 // ---------- sharing ----------
 
